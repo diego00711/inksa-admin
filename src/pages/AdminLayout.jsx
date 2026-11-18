@@ -36,6 +36,7 @@ import {
   // ⚠️ Entrou JUNTO com o link da Rifa logo abaixo. Ícone usado sem constar
   // neste import passa no build e apaga a tela de todo mundo logado.
   Ticket,
+  UserX,
 } from 'lucide-react';
 
 const NAV_LINKS = [
@@ -43,6 +44,7 @@ const NAV_LINKS = [
   { to: '/metricas', label: 'Métricas', icon: Activity, page: 'metricas' },
   { to: '/prontidao', label: 'Prontidão', icon: ClipboardCheck, page: 'prontidao' },
   { to: '/carrinhos', label: 'Carrinhos parados', icon: ShoppingCart, page: 'carrinhos' },
+  { to: '/nunca-pediu', label: 'Cadastrou e não pediu', icon: UserX, page: 'nunca_pediu' },
   { to: '/usuarios', label: 'Usuários', icon: Users, page: 'usuarios' },
   { to: '/restaurantes', label: 'Parceiros', icon: Store, page: 'restaurantes' },
   { to: '/prospeccao', label: 'Prospecção', icon: Search, page: 'prospeccao' },
