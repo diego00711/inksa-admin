@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import EntregadoresAgoraModal from '../components/EntregadoresAgoraModal';
+import ClientesAgoraModal from '../components/ClientesAgoraModal';
 
 const COLORS = {
   blue: '#2563eb', green: '#22C55E', orange: '#F59E0B', red: '#EF4444',
@@ -316,6 +317,7 @@ export function DashboardPage() {
   const [error, setError] = useState(null);
   // Janela "Entregadores agora", aberta pelo card de aptos.
   const [verEntregadores, setVerEntregadores] = useState(false);
+  const [verClientes, setVerClientes] = useState(false);
 
   const makeRange = (p) => {
     const end = new Date();
@@ -455,12 +457,19 @@ export function DashboardPage() {
 
       {/* Clientes: "online" aqui é presença (app aberto), não um botão que ele
           aperta — cliente não tem esse conceito. O número que decide coisa é o
-          do carrinho parado. */}
+          do carrinho parado.
+
+          ⚠️ OS DOIS ABREM A LISTA. Diziam só o número, e no dia do primeiro
+          push da rifa (18/11/2026) o cartão marcou 1 — com a pergunta que
+          importava, QUEM, sem resposta em lugar nenhum do painel. Se for quem
+          recebeu o aviso, o push funcionou; se for outra pessoa, não. */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
         <Kpi titulo="Clientes com o app aberto" valor={op.clientesOnline ?? 0} icone={Wifi}
-             cor="bg-sky-100 text-sky-600" dica="Nos últimos 5 minutos" />
+             cor="bg-sky-100 text-sky-600" dica="Nos últimos 5 minutos"
+             onClick={() => setVerClientes(true)} acao="Ver quem é" />
         <Kpi titulo="Clientes ativos hoje" valor={op.clientesHoje ?? 0} icone={Users}
-             cor="bg-indigo-100 text-indigo-600" dica="Abriram o app, pediram ou não" />
+             cor="bg-indigo-100 text-indigo-600" dica="Abriram o app, pediram ou não"
+             onClick={() => setVerClientes(true)} acao="Ver quem é" />
         <Kpi titulo="Parados no carrinho"
              valor={`${op.carrinhosParados ?? 0}${
                op.carrinhosValor > 0 ? ` · ${brl(op.carrinhosValor)}` : ''}`}
@@ -482,6 +491,7 @@ export function DashboardPage() {
       </div>
 
       {verEntregadores && <EntregadoresAgoraModal onClose={() => setVerEntregadores(false)} />}
+      {verClientes && <ClientesAgoraModal onClose={() => setVerClientes(false)} />}
     </div>
   );
 }
