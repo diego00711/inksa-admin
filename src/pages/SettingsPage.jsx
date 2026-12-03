@@ -29,8 +29,11 @@ const DEFAULTS = {
   contact_whatsapp: '',
   contact_phone: '',
   support_hours: 'Seg a Sex, 8h às 18h',
-  financial_platform_commission: '10',
-  financial_min_order_value: '15',
+  // ⚠️ NÃO voltar com `financial_platform_commission` nem
+  // `financial_min_order_value`. As duas chaves existiam aqui, eram gravadas
+  // em platform_settings e NENHUMA linha de código as lia (conferido nos 5
+  // repositórios em 03/12/2026). A comissão de verdade é `commission_rate`,
+  // logo abaixo; o pedido mínimo é POR LOJA, no painel do parceiro.
   platform_name: 'Inksa Delivery',
   platform_max_delivery_radius: '15',
   delivery_radius_bike_km: '2',
@@ -56,7 +59,9 @@ const DEFAULTS = {
   coupon_max_discount_pct: '30',
   idle_logout_minutes: '60',
   courier_offline_minutes: '60',
-  platform_maintenance_mode: 'false',
+  // 1 = pausa geral (nenhum pedido novo entra). Vale '0'/'1' e não
+  // 'true'/'false': get_settings() do backend devolve Decimal.
+  platform_maintenance_mode: '0',
   // Taxas de entrega cobradas do cliente
   commission_rate: '10',
   fixed_delivery_fee: '3.00',
@@ -279,17 +284,12 @@ export default function SettingsPage() {
               className={inputCls}
             />
           </Field>
-          <Field label="Pedido mínimo (R$)" hint="Valor mínimo para aceitar um pedido">
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={fields.financial_min_order_value}
-              onChange={(e) => set('financial_min_order_value', e.target.value)}
-              className={inputCls}
-            />
-          </Field>
         </div>
+        <p className="text-xs text-gray-500 mt-3">
+          💡 O <strong>pedido mínimo é de cada loja</strong>, não da plataforma: o
+          parceiro define o dele em Configurações no painel dele. Havia um campo
+          aqui que não era lido por nada — foi removido em 03/12/2026.
+        </p>
       </SectionCard>
 
       {/* Taxas de Entrega (cobradas do cliente) */}
@@ -678,15 +678,17 @@ export default function SettingsPage() {
           <div className="sm:col-span-2">
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <span className="text-sm font-medium text-gray-700">Modo de manutenção</span>
+                <span className="text-sm font-medium text-gray-700">Pausar pedidos novos (manutenção)</span>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  Bloqueia acesso de clientes e parceiros à plataforma
+                  Recusa qualquer pedido novo, com um aviso pro cliente. Ninguém é
+                  deslogado, a vitrine continua no ar e os pedidos em andamento
+                  seguem até a entrega. Vale em até 1 minuto.
                 </p>
               </div>
               <input
                 type="checkbox"
-                checked={fields.platform_maintenance_mode === 'true'}
-                onChange={(e) => set('platform_maintenance_mode', e.target.checked ? 'true' : 'false')}
+                checked={fields.platform_maintenance_mode === '1'}
+                onChange={(e) => set('platform_maintenance_mode', e.target.checked ? '1' : '0')}
                 className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
               />
             </label>
