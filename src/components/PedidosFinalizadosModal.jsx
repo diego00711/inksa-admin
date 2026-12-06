@@ -41,25 +41,25 @@ function dataDe(iso) {
 
 function Linha({ p, arquivado, ocupado, onAlternar }) {
   return (
-    <li className={`rounded-lg border p-4 ${arquivado ? 'border-gray-200 bg-gray-50' : 'border-red-200 bg-red-50/40'}`}>
+    <li className={`rounded-lg border p-4 ${arquivado ? 'border-stone-200 bg-stone-50' : 'border-red-200 bg-red-50/40'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold text-gray-900">
+          <p className="font-semibold tabular-nums text-stone-900">
             {numeroPedido(p)} · {brl(p.total_amount)}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
             <span className="inline-flex items-center gap-1">
-              <Store className="h-3.5 w-3.5 text-gray-400" />{p.loja}
+              <Store className="h-3.5 w-3.5 text-stone-400" />{p.loja}
             </span>
             <span className="inline-flex items-center gap-1">
-              <User className="h-3.5 w-3.5 text-gray-400" />{p.cliente}
+              <User className="h-3.5 w-3.5 text-stone-400" />{p.cliente}
             </span>
             <span className="inline-flex items-center gap-1">
-              <CalendarDays className="h-3.5 w-3.5 text-gray-400" />{dataDe(p.created_at)}
+              <CalendarDays className="h-3.5 w-3.5 text-stone-400" />{dataDe(p.created_at)}
             </span>
           </p>
           {arquivado && (
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-stone-400">
               fora da vista desde {dataDe(p.archived_at)}
             </p>
           )}
@@ -71,7 +71,7 @@ function Linha({ p, arquivado, ocupado, onAlternar }) {
           disabled={ocupado}
           className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-40 ${
             arquivado
-              ? 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
+              ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
               : 'border-red-300 bg-white text-red-700 hover:bg-red-100'
           }`}
         >
@@ -156,12 +156,12 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
         aria-labelledby="pedidos-finalizados-titulo"
         className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
           <div>
-            <h2 id="pedidos-finalizados-titulo" className="text-lg font-semibold text-gray-900">
+            <h2 id="pedidos-finalizados-titulo" className="text-lg font-semibold text-stone-900">
               Pedidos finalizados
             </h2>
-            <p className="mt-0.5 text-xs text-gray-500">
+            <p className="mt-0.5 text-xs text-stone-500">
               Arquivar tira do painel e mantém no financeiro. Dá para desfazer.
             </p>
           </div>
@@ -170,17 +170,17 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
               onClick={carregar}
               disabled={carregando}
               aria-label="Atualizar"
-              className="rounded p-1.5 text-gray-400 hover:text-gray-600 disabled:opacity-40"
+              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
             >
               <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
             </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-gray-400 hover:text-gray-600">
+            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
               <X className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="flex gap-2 border-b border-gray-100 px-5 py-3">
+        <div className="flex gap-2 border-b border-stone-100 px-5 py-3">
           {[{ v: 'cancelled', r: 'Cancelados' }, { v: 'delivered', r: 'Entregues' }].map((o) => (
             <button
               key={o.v}
@@ -188,8 +188,8 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
               onClick={() => setAba(o.v)}
               className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
                 aba === o.v
-                  ? 'border-blue-600 bg-blue-600 text-white'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                  ? 'border-orange-500 bg-orange-500 text-white'
+                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
               }`}
             >
               {o.r}
@@ -199,7 +199,7 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
 
         <div className="space-y-5 overflow-y-auto p-5">
           {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-gray-500">
+            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
               <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
             </div>
           )}
@@ -209,14 +209,14 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
           {dados && (
             <>
               <section>
-                <h3 className="mb-2 text-sm font-semibold text-gray-900">
+                <h3 className="mb-2 text-sm font-semibold text-stone-900">
                   No painel ({naVista.length})
                 </h3>
-                <p className="mb-3 text-xs text-gray-500">
+                <p className="mb-3 text-xs text-stone-500">
                   É este número que o cartão do painel mostra.
                 </p>
                 {naVista.length === 0 ? (
-                  <p className="text-sm text-gray-500">
+                  <p className="text-sm text-stone-500">
                     Nenhum {aba === 'delivered' ? 'entregue' : 'cancelado'} na vista. O cartão está zerado.
                   </p>
                 ) : (
@@ -231,10 +231,10 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
 
               {arquivados.length > 0 && (
                 <section>
-                  <h3 className="mb-2 text-sm font-semibold text-gray-900">
+                  <h3 className="mb-2 text-sm font-semibold text-stone-900">
                     Arquivados ({arquivados.length})
                   </h3>
-                  <p className="mb-3 text-xs text-gray-500">
+                  <p className="mb-3 text-xs text-stone-500">
                     Fora do painel, mas inteiros no banco e no financeiro.
                   </p>
                   <ul className="space-y-2">

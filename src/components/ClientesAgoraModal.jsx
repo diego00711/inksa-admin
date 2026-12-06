@@ -59,11 +59,11 @@ function Linha({ c, aberto }) {
   const quente = c.itens_carrinho > 0 && c.pedidos_hoje === 0;
 
   return (
-    <li className={`rounded-lg border p-4 ${quente ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200'}`}>
+    <li className={`rounded-lg border p-4 ${quente ? 'border-amber-200 bg-amber-50/40' : 'border-stone-200'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-gray-900">{c.nome}</p>
-          <p className="text-xs text-gray-500">
+          <p className="font-semibold text-stone-900">{c.nome}</p>
+          <p className="text-xs text-stone-500">
             {aberto ? 'com o app aberto' : `última vez às ${horaDe(c.last_seen)}`}
             {!aberto && c.min_sem_sinal != null && ` · há ${duracao(c.min_sem_sinal)}`}
           </p>
@@ -81,11 +81,11 @@ function Linha({ c, aberto }) {
             Pediu hoje
           </span>
         ) : c.pedidos > 0 ? (
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
             {c.pedidos} {c.pedidos === 1 ? 'pedido' : 'pedidos'} no total
           </span>
         ) : (
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">
+          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">
             Nunca pediu
           </span>
         )}
@@ -114,7 +114,7 @@ function Linha({ c, aberto }) {
         )}
 
         {c.origem_campanha && (
-          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">
             veio de {c.origem_campanha}
           </span>
         )}
@@ -178,13 +178,13 @@ export default function ClientesAgoraModal({ onClose }) {
         aria-labelledby="clientes-agora-titulo"
         className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
           <div>
-            <h2 id="clientes-agora-titulo" className="text-lg font-semibold text-gray-900">
+            <h2 id="clientes-agora-titulo" className="text-lg font-semibold text-stone-900">
               Quem abriu o app hoje
             </h2>
             {dados && (
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-stone-500 mt-0.5">
                 {dados.total_hoje} no dia · {dados.pediram_hoje} pediram ·{' '}
                 {dados.com_carrinho} com carrinho montado
               </p>
@@ -195,11 +195,11 @@ export default function ClientesAgoraModal({ onClose }) {
               onClick={carregar}
               disabled={carregando}
               aria-label="Atualizar"
-              className="rounded p-1.5 text-gray-400 hover:text-gray-600 disabled:opacity-40"
+              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
             >
               <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
             </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-gray-400 hover:text-gray-600">
+            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -207,7 +207,7 @@ export default function ClientesAgoraModal({ onClose }) {
 
         <div className="overflow-y-auto p-5 space-y-5">
           {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-gray-500">
+            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
               <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
             </div>
           )}
@@ -217,14 +217,14 @@ export default function ClientesAgoraModal({ onClose }) {
           {dados && (
             <>
               <section>
-                <h3 className="text-sm font-semibold text-gray-900 mb-2">
+                <h3 className="text-sm font-semibold text-stone-900 mb-2">
                   Com o app aberto ({agora.length})
                 </h3>
-                <p className="text-xs text-gray-500 mb-3">
+                <p className="text-xs text-stone-500 mb-3">
                   Deram sinal nos últimos 5 minutos — é o número do cartão.
                 </p>
                 {agora.length === 0 ? (
-                  <p className="text-sm text-gray-500">Ninguém com o app aberto neste minuto.</p>
+                  <p className="text-sm text-stone-500">Ninguém com o app aberto neste minuto.</p>
                 ) : (
                   <ul className="space-y-2">
                     {agora.map((c) => <Linha key={c.id} c={c} aberto />)}
@@ -233,15 +233,15 @@ export default function ClientesAgoraModal({ onClose }) {
               </section>
 
               <section>
-                <h3 className="text-sm font-semibold text-gray-900 mb-2">
+                <h3 className="text-sm font-semibold text-stone-900 mb-2">
                   Mais cedo hoje ({antes.length})
                 </h3>
-                <p className="text-xs text-gray-500 mb-3">
+                <p className="text-xs text-stone-500 mb-3">
                   Abriram o app hoje e já fecharam. Fechar o app é normal — aqui
                   não é sinal de problema, é só o fim da visita.
                 </p>
                 {antes.length === 0 ? (
-                  <p className="text-sm text-gray-500">Ninguém mais passou por aqui hoje.</p>
+                  <p className="text-sm text-stone-500">Ninguém mais passou por aqui hoje.</p>
                 ) : (
                   <ul className="space-y-2">
                     {antes.map((c) => <Linha key={c.id} c={c} aberto={false} />)}

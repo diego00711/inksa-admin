@@ -50,7 +50,7 @@ function duracao(min) {
 }
 
 function estadoDoSinal(min) {
-  if (min == null) return { texto: 'nunca deu sinal', cor: 'text-gray-500', nivel: 'sem' };
+  if (min == null) return { texto: 'nunca deu sinal', cor: 'text-stone-500', nivel: 'sem' };
   if (min <= 5) return { texto: 'app aberto agora', cor: 'text-emerald-700', nivel: 'ok' };
   if (min <= 180) return { texto: `há ${duracao(min)} · app em segundo plano`, cor: 'text-amber-700', nivel: 'fundo' };
   return { texto: `há ${duracao(min)} sem sinal`, cor: 'text-red-700', nivel: 'sem' };
@@ -77,11 +77,11 @@ function LinhaOnline({ e }) {
   const wa = linkWhatsApp(e.telefone);
 
   return (
-    <li className={`rounded-lg border p-4 ${fantasma ? 'border-red-200 bg-red-50/40' : 'border-gray-200'}`}>
+    <li className={`rounded-lg border p-4 ${fantasma ? 'border-red-200 bg-red-50/40' : 'border-stone-200'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-gray-900">{e.nome}</p>
-          <p className="text-xs text-gray-500">{VEICULO[e.veiculo] || e.veiculo || '—'}</p>
+          <p className="font-semibold text-stone-900">{e.nome}</p>
+          <p className="text-xs text-stone-500">{VEICULO[e.veiculo] || e.veiculo || '—'}</p>
         </div>
         {e.apto ? (
           <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
@@ -96,35 +96,35 @@ function LinhaOnline({ e }) {
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-gray-500">Online há</dt>
+          <dt className="text-xs text-stone-500">Online há</dt>
           {/* "—" e não um chute: quem já estava online antes de a coluna
               existir não tem o horário, e inventar um seria mentir pra baixo. */}
-          <dd className="font-medium tabular-nums text-gray-900">
+          <dd className="font-medium tabular-nums text-stone-900">
             {e.min_online != null
-              ? <>{duracao(e.min_online)} <span className="text-xs font-normal text-gray-500">(desde {horaDe(e.online_desde)})</span></>
+              ? <>{duracao(e.min_online)} <span className="text-xs font-normal text-stone-500">(desde {horaDe(e.online_desde)})</span></>
               : '—'}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-gray-500">Último sinal</dt>
+          <dt className="text-xs text-stone-500">Último sinal</dt>
           <dd className={`font-medium ${sinal.cor}`}>{sinal.texto}</dd>
         </div>
         <div>
-          <dt className="text-xs text-gray-500">Entregas hoje</dt>
-          <dd className="font-medium tabular-nums text-gray-900">{e.entregas_hoje}</dd>
+          <dt className="text-xs text-stone-500">Entregas hoje</dt>
+          <dd className="font-medium tabular-nums text-stone-900">{e.entregas_hoje}</dd>
         </div>
       </dl>
 
       {(e.em_entrega || e.com_oferta || e.em_pausa_ate || !e.tem_push) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {e.em_entrega && (
-            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">Em entrega agora</span>
+            <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">Em entrega agora</span>
           )}
           {e.com_oferta && (
             <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">Com oferta na mão</span>
           )}
           {e.em_pausa_ate && (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
               Em pausa por recusa até {horaDe(e.em_pausa_ate)}
             </span>
           )}
@@ -204,8 +204,8 @@ export default function EntregadoresAgoraModal({ onClose }) {
         aria-labelledby="entregadores-titulo"
         className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
-          <h2 id="entregadores-titulo" className="text-lg font-semibold text-gray-900">
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
+          <h2 id="entregadores-titulo" className="text-lg font-semibold text-stone-900">
             Entregadores agora
           </h2>
           <div className="flex items-center gap-1">
@@ -213,11 +213,11 @@ export default function EntregadoresAgoraModal({ onClose }) {
               onClick={carregar}
               disabled={carregando}
               aria-label="Atualizar"
-              className="rounded p-1.5 text-gray-400 hover:text-gray-600 disabled:opacity-40"
+              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
             >
               <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
             </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-gray-400 hover:text-gray-600">
+            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -225,7 +225,7 @@ export default function EntregadoresAgoraModal({ onClose }) {
 
         <div className="overflow-y-auto p-5">
           {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-gray-500">
+            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
               <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
             </div>
           )}
@@ -233,11 +233,11 @@ export default function EntregadoresAgoraModal({ onClose }) {
 
           {dados && (
             <>
-              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+              <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
                 Online ({online.length})
               </h3>
               {online.length === 0 ? (
-                <p className="mb-6 rounded-md bg-gray-50 p-4 text-sm text-gray-600">
+                <p className="mb-6 rounded-md bg-stone-50 p-4 text-sm text-stone-600">
                   Ninguém online agora. Se entrar um pedido, ele espera até alguém ligar o app.
                 </p>
               ) : (
@@ -248,20 +248,20 @@ export default function EntregadoresAgoraModal({ onClose }) {
 
               {offline.length > 0 && (
                 <>
-                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                  <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-stone-500">
                     Offline · vistos nos últimos 7 dias ({offline.length})
                   </h3>
-                  <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200">
+                  <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
                     {offline.map((e) => {
                       const wa = linkWhatsApp(e.telefone);
                       return (
                         <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
                           <span className="min-w-0">
-                            <span className="font-medium text-gray-900">{e.nome}</span>
-                            <span className="ml-2 text-xs text-gray-500">{VEICULO[e.veiculo] || e.veiculo || ''}</span>
+                            <span className="font-medium text-stone-900">{e.nome}</span>
+                            <span className="ml-2 text-xs text-stone-500">{VEICULO[e.veiculo] || e.veiculo || ''}</span>
                           </span>
                           <span className="flex items-center gap-3">
-                            <span className="tabular-nums text-gray-500">
+                            <span className="tabular-nums text-stone-500">
                               visto há {duracao(e.min_sem_sinal) || '—'}
                             </span>
                             {wa && (
