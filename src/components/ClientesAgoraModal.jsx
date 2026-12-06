@@ -22,12 +22,13 @@
 // cada um tivesse a sua régua, um dia o cartão diria 3 e a lista mostraria 2.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Loader2, X, RefreshCw, MessageCircle, ShoppingCart, Ticket, BellRing, Wifi,
+  MessageCircle, ShoppingCart, Ticket, BellRing, Wifi, WifiOff,
 } from 'lucide-react';
 import authService from '../services/authService';
 import { API_BASE_URL } from '../services/api';
 import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
+import ModalEscuro, { Secao, Linha, Pastilha } from './ModalEscuro';
 
 function duracao(min) {
   if (min == null) return null;
@@ -52,71 +53,55 @@ function linkWhatsApp(telefone) {
   return `https://wa.me/${d}`;
 }
 
-function Linha({ c, aberto }) {
+function LinhaCliente({ c, aberto }) {
   const wa = linkWhatsApp(c.telefone);
   // O caso que pede ação: montou carrinho e não fechou, com o app ainda na
   // mão. É o único momento em que uma mensagem chega na hora certa.
   const quente = c.itens_carrinho > 0 && c.pedidos_hoje === 0;
 
   return (
-    <li className={`rounded-lg border p-4 ${quente ? 'border-amber-200 bg-amber-50/40' : 'border-stone-200'}`}>
+    <Linha tom={quente ? 'ambar' : 'neutro'}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold text-stone-900">{c.nome}</p>
-          <p className="text-xs text-stone-500">
+          <p className="font-semibold text-stone-50">{c.nome}</p>
+          <p className="mt-0.5 text-xs text-stone-500">
             {aberto ? 'com o app aberto' : `última vez às ${horaDe(c.last_seen)}`}
             {!aberto && c.min_sem_sinal != null && ` · há ${duracao(c.min_sem_sinal)}`}
           </p>
         </div>
-        {aberto && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
-            <Wifi className="h-3 w-3" /> agora
-          </span>
-        )}
+        {aberto && <Pastilha tom="ceu" icone={Wifi}>agora</Pastilha>}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
         {c.pedidos_hoje > 0 ? (
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-            Pediu hoje
-          </span>
+          <Pastilha tom="verde">Pediu hoje</Pastilha>
         ) : c.pedidos > 0 ? (
-          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
-            {c.pedidos} {c.pedidos === 1 ? 'pedido' : 'pedidos'} no total
-          </span>
+          <Pastilha>{c.pedidos} {c.pedidos === 1 ? 'pedido' : 'pedidos'} no total</Pastilha>
         ) : (
-          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">
-            Nunca pediu
-          </span>
+          <Pastilha>Nunca pediu</Pastilha>
         )}
 
         {c.itens_carrinho > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-            <ShoppingCart className="h-3 w-3" />
+          <Pastilha tom="ambar" icone={ShoppingCart}>
             {c.itens_carrinho} {c.itens_carrinho === 1 ? 'item' : 'itens'}
             {c.valor_carrinho > 0 && ` · ${brl(c.valor_carrinho)}`}
-          </span>
+          </Pastilha>
         )}
 
         {c.numeros > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">
-            <Ticket className="h-3 w-3" />
+          <Pastilha tom="marca" icone={Ticket}>
             {c.numeros} {c.numeros === 1 ? 'número' : 'números'}
-          </span>
+          </Pastilha>
         )}
 
         {/* O elo que fecha a conta: esta pessoa abriu o app DEPOIS de receber
             o aviso de hoje. Sem isto a lista diz quem entrou e não diz por quê. */}
         {c.recebeu_aviso_hoje && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800">
-            <BellRing className="h-3 w-3" /> recebeu aviso hoje
-          </span>
+          <Pastilha tom="violeta" icone={BellRing}>recebeu aviso hoje</Pastilha>
         )}
 
         {c.origem_campanha && (
-          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800">
-            veio de {c.origem_campanha}
-          </span>
+          <Pastilha tom="marca">veio de {c.origem_campanha}</Pastilha>
         )}
       </div>
 
@@ -125,12 +110,12 @@ function Linha({ c, aberto }) {
           href={wa}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700 hover:text-emerald-900"
+          className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-green-400 transition hover:text-green-300"
         >
           <MessageCircle className="h-4 w-4" /> Chamar no WhatsApp
         </a>
       )}
-    </li>
+    </Linha>
   );
 }
 
@@ -158,100 +143,50 @@ export default function ClientesAgoraModal({ onClose }) {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  useEffect(() => {
-    const aoApertar = (ev) => { if (ev.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, [onClose]);
-
   const agora = dados?.agora || [];
   const antes = dados?.antes || [];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-      onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}
+    <ModalEscuro
+      titulo="Quem abriu o app hoje"
+      subtitulo={dados
+        ? `${dados.total_hoje} no dia · ${dados.pediram_hoje} pediram · ${dados.com_carrinho} com carrinho montado`
+        : undefined}
+      aoFechar={onClose}
+      aoAtualizar={carregar}
+      carregando={carregando}
+      vazio={!dados}
+      erro={erro}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="clientes-agora-titulo"
-        className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
-          <div>
-            <h2 id="clientes-agora-titulo" className="text-lg font-semibold text-stone-900">
-              Quem abriu o app hoje
-            </h2>
-            {dados && (
-              <p className="text-xs text-stone-500 mt-0.5">
-                {dados.total_hoje} no dia · {dados.pediram_hoje} pediram ·{' '}
-                {dados.com_carrinho} com carrinho montado
-              </p>
+      {dados && (
+        <>
+          <Secao
+            titulo="Com o app aberto" qtd={agora.length} icone={Wifi}
+            explica="Deram sinal nos últimos 5 minutos — é o número do cartão."
+          >
+            {agora.length === 0 ? (
+              <p className="text-sm text-stone-500">Ninguém com o app aberto neste minuto.</p>
+            ) : (
+              <ul className="space-y-2">
+                {agora.map((c) => <LinhaCliente key={c.id} c={c} aberto />)}
+              </ul>
             )}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={carregar}
-              disabled={carregando}
-              aria-label="Atualizar"
-              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
-            >
-              <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
-            </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
+          </Secao>
 
-        <div className="overflow-y-auto p-5 space-y-5">
-          {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
-            </div>
-          )}
-
-          {erro && <p className="text-sm text-red-600">{erro}</p>}
-
-          {dados && (
-            <>
-              <section>
-                <h3 className="text-sm font-semibold text-stone-900 mb-2">
-                  Com o app aberto ({agora.length})
-                </h3>
-                <p className="text-xs text-stone-500 mb-3">
-                  Deram sinal nos últimos 5 minutos — é o número do cartão.
-                </p>
-                {agora.length === 0 ? (
-                  <p className="text-sm text-stone-500">Ninguém com o app aberto neste minuto.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {agora.map((c) => <Linha key={c.id} c={c} aberto />)}
-                  </ul>
-                )}
-              </section>
-
-              <section>
-                <h3 className="text-sm font-semibold text-stone-900 mb-2">
-                  Mais cedo hoje ({antes.length})
-                </h3>
-                <p className="text-xs text-stone-500 mb-3">
-                  Abriram o app hoje e já fecharam. Fechar o app é normal — aqui
-                  não é sinal de problema, é só o fim da visita.
-                </p>
-                {antes.length === 0 ? (
-                  <p className="text-sm text-stone-500">Ninguém mais passou por aqui hoje.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {antes.map((c) => <Linha key={c.id} c={c} aberto={false} />)}
-                  </ul>
-                )}
-              </section>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+          <Secao
+            titulo="Mais cedo hoje" qtd={antes.length} icone={WifiOff}
+            explica="Abriram o app hoje e já fecharam. Fechar o app é normal — aqui não é sinal de problema, é só o fim da visita."
+          >
+            {antes.length === 0 ? (
+              <p className="text-sm text-stone-500">Ninguém mais passou por aqui hoje.</p>
+            ) : (
+              <ul className="space-y-2">
+                {antes.map((c) => <LinhaCliente key={c.id} c={c} aberto={false} />)}
+              </ul>
+            )}
+          </Secao>
+        </>
+      )}
+    </ModalEscuro>
   );
 }

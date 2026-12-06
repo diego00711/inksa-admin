@@ -26,40 +26,35 @@
 // volta com um clique.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Loader2, X, RefreshCw, Archive, Undo2, Store, User, CalendarDays,
+  Loader2, Archive, Undo2, Store, User, CalendarDays, Eye, EyeOff,
 } from 'lucide-react';
 import authService from '../services/authService';
 import { API_BASE_URL } from '../services/api';
 import { brl } from '../utils/dinheiro';
 import { numeroPedido } from '../utils/pedidoNumero';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
+import ModalEscuro, { Secao, Linha, Dado } from './ModalEscuro';
 
 function dataDe(iso) {
   if (!iso) return '';
   return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
 
-function Linha({ p, arquivado, ocupado, onAlternar }) {
+function LinhaPedido({ p, arquivado, ocupado, onAlternar }) {
   return (
-    <li className={`rounded-lg border p-4 ${arquivado ? 'border-stone-200 bg-stone-50' : 'border-red-200 bg-red-50/40'}`}>
+    <Linha tom={arquivado ? 'neutro' : 'vermelho'}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold tabular-nums text-stone-900">
+          <p className="font-semibold tabular-nums text-stone-50">
             {numeroPedido(p)} · {brl(p.total_amount)}
           </p>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
-            <span className="inline-flex items-center gap-1">
-              <Store className="h-3.5 w-3.5 text-stone-400" />{p.loja}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <User className="h-3.5 w-3.5 text-stone-400" />{p.cliente}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="h-3.5 w-3.5 text-stone-400" />{dataDe(p.created_at)}
-            </span>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <Dado icone={Store}>{p.loja}</Dado>
+            <Dado icone={User}>{p.cliente}</Dado>
+            <Dado icone={CalendarDays}>{dataDe(p.created_at)}</Dado>
           </p>
           {arquivado && (
-            <p className="mt-1 text-xs text-stone-400">
+            <p className="mt-1.5 text-xs text-stone-600">
               fora da vista desde {dataDe(p.archived_at)}
             </p>
           )}
@@ -69,10 +64,10 @@ function Linha({ p, arquivado, ocupado, onAlternar }) {
           type="button"
           onClick={() => onAlternar(p, !arquivado)}
           disabled={ocupado}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition disabled:opacity-40 ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold ring-1 transition disabled:opacity-40 ${
             arquivado
-              ? 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
-              : 'border-red-300 bg-white text-red-700 hover:bg-red-100'
+              ? 'bg-white/5 text-stone-200 ring-white/15 hover:bg-white/10'
+              : 'bg-red-500/10 text-red-300 ring-red-500/30 hover:bg-red-500/20'
           }`}
         >
           {ocupado
@@ -81,7 +76,7 @@ function Linha({ p, arquivado, ocupado, onAlternar }) {
           {arquivado ? 'Trazer de volta' : 'Arquivar'}
         </button>
       </div>
-    </li>
+    </Linha>
   );
 }
 
@@ -110,12 +105,6 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
   }, [aba]);
 
   useEffect(() => { carregar(); }, [carregar]);
-
-  useEffect(() => {
-    const aoApertar = (ev) => { if (ev.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, [onClose]);
 
   const alternar = async (pedido, arquivar) => {
     setOcupado(pedido.id);
@@ -146,109 +135,67 @@ export default function PedidosFinalizadosModal({ onClose, onMudou, status = 'ca
   const arquivados = dados?.arquivados || [];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-      onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}
+    <ModalEscuro
+      titulo="Pedidos finalizados"
+      subtitulo="Arquivar tira do painel e mantém no financeiro. Dá para desfazer."
+      aoFechar={onClose}
+      aoAtualizar={carregar}
+      carregando={carregando}
+      vazio={!dados}
+      erro={erro}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pedidos-finalizados-titulo"
-        className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
-          <div>
-            <h2 id="pedidos-finalizados-titulo" className="text-lg font-semibold text-stone-900">
-              Pedidos finalizados
-            </h2>
-            <p className="mt-0.5 text-xs text-stone-500">
-              Arquivar tira do painel e mantém no financeiro. Dá para desfazer.
-            </p>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={carregar}
-              disabled={carregando}
-              aria-label="Atualizar"
-              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
-            >
-              <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
-            </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex gap-2 border-b border-stone-100 px-5 py-3">
-          {[{ v: 'cancelled', r: 'Cancelados' }, { v: 'delivered', r: 'Entregues' }].map((o) => (
-            <button
-              key={o.v}
-              type="button"
-              onClick={() => setAba(o.v)}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${
-                aba === o.v
-                  ? 'border-orange-500 bg-orange-500 text-white'
-                  : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-              }`}
-            >
-              {o.r}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-5 overflow-y-auto p-5">
-          {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
-            </div>
-          )}
-
-          {erro && <p className="text-sm text-red-600">{erro}</p>}
-
-          {dados && (
-            <>
-              <section>
-                <h3 className="mb-2 text-sm font-semibold text-stone-900">
-                  No painel ({naVista.length})
-                </h3>
-                <p className="mb-3 text-xs text-stone-500">
-                  É este número que o cartão do painel mostra.
-                </p>
-                {naVista.length === 0 ? (
-                  <p className="text-sm text-stone-500">
-                    Nenhum {aba === 'delivered' ? 'entregue' : 'cancelado'} na vista. O cartão está zerado.
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {naVista.map((p) => (
-                      <Linha key={p.id} p={p} arquivado={false}
-                             ocupado={ocupado === p.id} onAlternar={alternar} />
-                    ))}
-                  </ul>
-                )}
-              </section>
-
-              {arquivados.length > 0 && (
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-stone-900">
-                    Arquivados ({arquivados.length})
-                  </h3>
-                  <p className="mb-3 text-xs text-stone-500">
-                    Fora do painel, mas inteiros no banco e no financeiro.
-                  </p>
-                  <ul className="space-y-2">
-                    {arquivados.map((p) => (
-                      <Linha key={p.id} p={p} arquivado
-                             ocupado={ocupado === p.id} onAlternar={alternar} />
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
-        </div>
+      <div className="flex items-center gap-1 rounded-xl bg-white/5 p-1 ring-1 ring-white/10">
+        {[{ v: 'cancelled', r: 'Cancelados' }, { v: 'delivered', r: 'Entregues' }].map((o) => (
+          <button
+            key={o.v}
+            type="button"
+            onClick={() => setAba(o.v)}
+            className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+              aba === o.v
+                ? 'bg-orange-500 text-white shadow-sm shadow-orange-900/40'
+                : 'text-stone-400 hover:bg-white/5 hover:text-stone-100'
+            }`}
+          >
+            {o.r}
+          </button>
+        ))}
       </div>
-    </div>
+
+      {dados && (
+        <>
+          <Secao
+            titulo="No painel" qtd={naVista.length} icone={Eye}
+            explica="É este número que o cartão do painel mostra."
+          >
+            {naVista.length === 0 ? (
+              <p className="text-sm text-stone-500">
+                Nenhum {aba === 'delivered' ? 'entregue' : 'cancelado'} na vista. O cartão está zerado.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {naVista.map((p) => (
+                  <LinhaPedido key={p.id} p={p} arquivado={false}
+                               ocupado={ocupado === p.id} onAlternar={alternar} />
+                ))}
+              </ul>
+            )}
+          </Secao>
+
+          {arquivados.length > 0 && (
+            <Secao
+              titulo="Arquivados" qtd={arquivados.length} icone={EyeOff}
+              explica="Fora do painel, mas inteiros no banco e no financeiro."
+            >
+              <ul className="space-y-2">
+                {arquivados.map((p) => (
+                  <LinhaPedido key={p.id} p={p} arquivado
+                               ocupado={ocupado === p.id} onAlternar={alternar} />
+                ))}
+              </ul>
+            </Secao>
+          )}
+        </>
+      )}
+    </ModalEscuro>
   );
 }

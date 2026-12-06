@@ -29,11 +29,12 @@
 // — ela está no ar mas não tem ninguém do outro lado pra aceitar pedido.
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Loader2, X, RefreshCw, DoorOpen, DoorClosed, Clock, Hand, BookX, Bike, Truck,
+  DoorOpen, DoorClosed, Clock, Hand, BookX, Bike, Truck,
 } from 'lucide-react';
 import authService from '../services/authService';
 import { API_BASE_URL } from '../services/api';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
+import ModalEscuro, { Secao, Linha, Pastilha, Dado } from './ModalEscuro';
 
 // Horas viram algo que se lê sem contar nos dedos.
 function semSinal(horas) {
@@ -47,58 +48,43 @@ function semSinal(horas) {
 // Um mês sem abrir o painel não é detalhe: é uma loja sem ninguém do outro lado.
 const ABANDONADA_HORAS = 24 * 30;
 
-function Linha({ l }) {
+function LinhaLoja({ l }) {
   const sumida = l.horas_sem_painel == null || l.horas_sem_painel >= ABANDONADA_HORAS;
+  const tom = l.itens === 0 ? 'ambar' : l.aberta ? 'verde' : 'neutro';
 
   return (
-    <li className={`rounded-lg border p-3 ${
-      l.itens === 0 ? 'border-amber-200 bg-amber-50/50'
-        : l.aberta ? 'border-green-200 bg-green-50/50'
-        : 'border-stone-200'
-    }`}>
+    <Linha tom={tom}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 font-semibold text-stone-900">{l.nome}</p>
-        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
-          l.aberta ? 'bg-green-100 text-green-700' : 'bg-stone-100 text-stone-600'
-        }`}>
-          {l.aberta ? <DoorOpen className="h-3.5 w-3.5" /> : <DoorClosed className="h-3.5 w-3.5" />}
+        <p className="min-w-0 font-semibold text-stone-50">{l.nome}</p>
+        <Pastilha tom={l.aberta ? 'verde' : 'neutro'} icone={l.aberta ? DoorOpen : DoorClosed}>
           {l.aberta ? 'aberta' : 'fechada'}
-        </span>
+        </Pastilha>
       </div>
 
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-600">
-        <span className="inline-flex items-center gap-1">
-          {l.automatico
-            ? <><Clock className="h-3.5 w-3.5 text-stone-400" />horário automático</>
-            : <><Hand className="h-3.5 w-3.5 text-stone-400" />botão manual</>}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          {l.entrega === 'own'
-            ? <><Bike className="h-3.5 w-3.5 text-stone-400" />entrega própria</>
-            : <><Truck className="h-3.5 w-3.5 text-stone-400" />entrega da Inksa</>}
-        </span>
-        <span className={l.itens === 0 ? 'font-semibold text-amber-700' : ''}>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <Dado icone={l.automatico ? Clock : Hand}>
+          {l.automatico ? 'horário automático' : 'botão manual'}
+        </Dado>
+        <Dado icone={l.entrega === 'own' ? Bike : Truck}>
+          {l.entrega === 'own' ? 'entrega própria' : 'entrega da Inksa'}
+        </Dado>
+        <Dado tom={l.itens === 0 ? 'font-semibold text-amber-300' : 'text-stone-400'}>
           {l.itens === 0 ? 'cardápio vazio' : `${l.itens} ${l.itens === 1 ? 'item' : 'itens'}`}
-        </span>
-        <span className={sumida ? 'font-medium text-amber-700' : 'text-stone-500'}>
+        </Dado>
+        <Dado tom={sumida ? 'font-medium text-amber-300' : 'text-stone-500'}>
           {semSinal(l.horas_sem_painel)}
-        </span>
+        </Dado>
       </p>
-    </li>
+    </Linha>
   );
 }
 
-function Secao({ titulo, explica, lojas, icone: Icone }) {
+function SecaoLojas({ titulo, explica, lojas, icone }) {
   if (!lojas?.length) return null;
   return (
-    <section>
-      <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-stone-900">
-        {Icone && <Icone className="h-4 w-4 text-stone-400" />}
-        {titulo} ({lojas.length})
-      </h3>
-      {explica && <p className="mb-3 text-xs text-stone-500">{explica}</p>}
-      <ul className="space-y-2">{lojas.map((l) => <Linha key={l.id} l={l} />)}</ul>
-    </section>
+    <Secao titulo={titulo} qtd={lojas.length} icone={icone} explica={explica}>
+      <ul className="space-y-2">{lojas.map((l) => <LinhaLoja key={l.id} l={l} />)}</ul>
+    </Secao>
   );
 }
 
@@ -126,87 +112,44 @@ export default function LojasAgoraModal({ onClose }) {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  useEffect(() => {
-    const aoApertar = (ev) => { if (ev.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', aoApertar);
-    return () => window.removeEventListener('keydown', aoApertar);
-  }, [onClose]);
-
   const semCardapio = dados?.sem_cardapio || [];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
-      onClick={(ev) => { if (ev.target === ev.currentTarget) onClose(); }}
+    <ModalEscuro
+      titulo="As lojas agora"
+      subtitulo={dados
+        ? `${dados.total_abertas} aberta${dados.total_abertas === 1 ? '' : 's'} de `
+          + `${dados.total} aprovada${dados.total === 1 ? '' : 's'}`
+          + (semCardapio.length > 0 ? ` · ${semCardapio.length} não venderia nem aberta` : '')
+        : undefined}
+      aoFechar={onClose}
+      aoAtualizar={carregar}
+      carregando={carregando}
+      vazio={!dados}
+      erro={erro}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="lojas-agora-titulo"
-        className="flex w-full max-w-2xl flex-col rounded-lg bg-white shadow-xl max-h-[90vh]"
-      >
-        <div className="flex items-center justify-between gap-3 border-b border-stone-100 p-5">
-          <div>
-            <h2 id="lojas-agora-titulo" className="text-lg font-semibold text-stone-900">
-              As lojas agora
-            </h2>
-            {dados && (
-              <p className="mt-0.5 text-xs text-stone-500">
-                {dados.total_abertas} aberta{dados.total_abertas === 1 ? '' : 's'} de{' '}
-                {dados.total} aprovada{dados.total === 1 ? '' : 's'}
-                {semCardapio.length > 0 &&
-                  ` · ${semCardapio.length} não venderia nem aberta`}
-              </p>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              onClick={carregar}
-              disabled={carregando}
-              aria-label="Atualizar"
-              className="rounded p-1.5 text-stone-400 hover:text-stone-600 disabled:opacity-40"
-            >
-              <RefreshCw className={`h-5 w-5 ${carregando ? 'animate-spin' : ''}`} />
-            </button>
-            <button onClick={onClose} aria-label="Fechar" className="rounded p-1.5 text-stone-400 hover:text-stone-600">
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="space-y-5 overflow-y-auto p-5">
-          {carregando && !dados && (
-            <div className="flex items-center gap-2 py-6 text-sm text-stone-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando…
-            </div>
+      {dados && (
+        <>
+          <SecaoLojas
+            titulo="Abertas agora" icone={DoorOpen}
+            explica="Com cardápio no ar: o cliente consegue pedir neste minuto."
+            lojas={dados.abertas}
+          />
+          <SecaoLojas
+            titulo="Fechadas, mas prontas" icone={DoorClosed}
+            explica={'Têm cardápio. "Horário automático" fecha sozinho pelo horário cadastrado — nesse caso não adianta pedir pra apertar o botão, tem que corrigir o horário.'}
+            lojas={dados.fechadas}
+          />
+          <SecaoLojas
+            titulo="Não venderiam nem abertas" icone={BookX}
+            explica="Cardápio vazio. Abrir não resolve — o cliente entra e não acha o que pedir. É aqui que o cadastro de cardápio rende mais."
+            lojas={semCardapio}
+          />
+          {!dados.abertas?.length && !dados.fechadas?.length && !semCardapio.length && (
+            <p className="text-sm text-stone-500">Nenhuma loja aprovada e ativa.</p>
           )}
-
-          {erro && <p className="text-sm text-red-600">{erro}</p>}
-
-          {dados && (
-            <>
-              <Secao
-                titulo="Abertas agora" icone={DoorOpen}
-                explica="Com cardápio no ar: o cliente consegue pedir neste minuto."
-                lojas={dados.abertas}
-              />
-              <Secao
-                titulo="Fechadas, mas prontas" icone={DoorClosed}
-                explica={'Têm cardápio. "Horário automático" fecha sozinho pelo horário cadastrado — nesse caso não adianta pedir pra apertar o botão, tem que corrigir o horário.'}
-                lojas={dados.fechadas}
-              />
-              <Secao
-                titulo="Não venderiam nem abertas" icone={BookX}
-                explica="Cardápio vazio. Abrir não resolve — o cliente entra e não acha o que pedir. É aqui que o cadastro de cardápio rende mais."
-                lojas={semCardapio}
-              />
-              {!dados.abertas?.length && !dados.fechadas?.length && !semCardapio.length && (
-                <p className="text-sm text-stone-500">Nenhuma loja aprovada e ativa.</p>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalEscuro>
   );
 }
