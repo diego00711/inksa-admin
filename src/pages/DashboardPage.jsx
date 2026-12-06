@@ -16,6 +16,7 @@ import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import EntregadoresAgoraModal from '../components/EntregadoresAgoraModal';
 import ClientesAgoraModal from '../components/ClientesAgoraModal';
+import PedidosFinalizadosModal from '../components/PedidosFinalizadosModal';
 
 const COLORS = {
   blue: '#2563eb', green: '#22C55E', orange: '#F59E0B', red: '#EF4444',
@@ -318,6 +319,7 @@ export function DashboardPage() {
   // Janela "Entregadores agora", aberta pelo card de aptos.
   const [verEntregadores, setVerEntregadores] = useState(false);
   const [verClientes, setVerClientes] = useState(false);
+  const [verPedidos, setVerPedidos] = useState(false);
 
   const makeRange = (p) => {
     const end = new Date();
@@ -451,8 +453,14 @@ export function DashboardPage() {
              icone={DoorOpen} cor="bg-blue-100 text-blue-600" />
         <Kpi titulo="Pedidos em andamento" valor={k.ordersInProgress ?? 0} icone={Clock}
              cor="bg-purple-100 text-purple-600" />
+        {/* Clicável desde 06/12/2026. Antes era um número sem saída: o Diego
+            arquivava o pedido e o cartão continuava mostrando o mesmo valor,
+            porque o SQL contava os arquivados junto E a rota de arquivar
+            negava acesso justamente ao admin. */}
         <Kpi titulo="Pedidos cancelados" valor={k.ordersCanceled ?? 0} icone={XOctagon}
-             cor="bg-red-100 text-red-600" />
+             cor="bg-red-100 text-red-600"
+             onClick={() => setVerPedidos(true)}
+             acao="Ver e tirar do painel" />
       </div>
 
       {/* Clientes: "online" aqui é presença (app aberto), não um botão que ele
@@ -492,6 +500,12 @@ export function DashboardPage() {
 
       {verEntregadores && <EntregadoresAgoraModal onClose={() => setVerEntregadores(false)} />}
       {verClientes && <ClientesAgoraModal onClose={() => setVerClientes(false)} />}
+      {verPedidos && (
+        <PedidosFinalizadosModal
+          onClose={() => setVerPedidos(false)}
+          onMudou={atualizar}
+        />
+      )}
     </div>
   );
 }
