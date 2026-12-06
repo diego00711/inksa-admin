@@ -31,6 +31,7 @@ import authService from '../services/authService';
 import { API_BASE_URL } from '../services/api';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import ModalEscuro, { Secao, Linha, Pastilha } from './ModalEscuro';
+import ChamarEntregadores from './ChamarEntregadores';
 
 const VEICULO = {
   moto: 'Moto', motorcycle: 'Moto', carro: 'Carro', car: 'Carro',
@@ -194,6 +195,15 @@ export default function EntregadoresAgoraModal({ onClose }) {
     >
       {dados && (
         <>
+          {/* O BOTAO DE CHAMAR (06/12/2026). Fica ANTES da lista de proposito:
+              quem abre esta janela normalmente abriu porque desconfia que nao
+              tem ninguem na rua, e a primeira coisa a fazer nesse caso e
+              chamar. Depois de enviar, a lista recarrega — e quem religou o
+              app aparece logo abaixo. */}
+          <div className="mb-5">
+            <ChamarEntregadores aoEnviar={carregar} />
+          </div>
+
           <Secao
             titulo="Online" qtd={online.length} icone={Radio}
             explica="Com o botão de online ligado — é quem o motor de despacho considera."
