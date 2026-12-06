@@ -560,8 +560,32 @@ const RecentOrdersList = ({ orders }) => (
 // A tela que o painel pinta por conta própria. Ver o aviso "A ILHA ESCURA"
 // no topo do arquivo: isto cancela o padding do AdminLayout e devolve por
 // dentro, sem tocar nas outras 44 telas.
-const Tela = ({ children }) => (
-  <div className="relative -m-4 min-h-full bg-stone-950 p-4 sm:-m-6 sm:p-6">
+const Tela = ({ children }) => {
+  const meu = React.useRef(null);
+
+  // A BARRA DE ROLAGEM TAMBÉM É PARTE DA TELA.
+  //
+  // O navegador desenha a barra no tema CLARO por padrão, e ela aparecia como
+  // uma faixa cinza colada na borda direita de uma página escura. Quem cura
+  // isso é `color-scheme`, mas ele tem que ir no elemento que ROLA — que é o
+  // `<main>` do AdminLayout, compartilhado com as outras 44 telas claras.
+  //
+  // Então ligo ao montar e DEVOLVO o valor anterior ao desmontar: sair do
+  // painel para qualquer outra tela restaura a barra clara.
+  useEffect(() => {
+    let no = meu.current?.parentElement;
+    while (no && no !== document.body) {
+      if (/auto|scroll/.test(getComputedStyle(no).overflowY)) break;
+      no = no.parentElement;
+    }
+    if (!no || no === document.body) return undefined;
+    const antes = no.style.colorScheme;
+    no.style.colorScheme = 'dark';
+    return () => { no.style.colorScheme = antes; };
+  }, []);
+
+  return (
+  <div ref={meu} className="relative -m-4 min-h-full bg-stone-950 p-4 sm:-m-6 sm:p-6">
     {/* Atmosfera: sem ela o fundo escuro lê como buraco chapado. Vai em
         `style` porque degradê radial em classe arbitrária do Tailwind é
         justamente o tipo de classe que compila calada e não pinta nada. */}
@@ -576,7 +600,8 @@ const Tela = ({ children }) => (
     />
     <div className="relative">{children}</div>
   </div>
-);
+  );
+};
 
 /* ------------------------------------------------------------------ */
 

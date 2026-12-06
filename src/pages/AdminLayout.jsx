@@ -252,6 +252,16 @@ export function AdminLayout() {
     setBusca('');
   };
 
+  // A LATERAL E QUENTE, NAO AZUL.
+  //
+  // Era `bg-gray-900` = rgb(17,24,39): azul e o canal dominante. Com o painel
+  // escuro (stone, rgb(12,10,9)) as duas metades da tela ficavam em
+  // temperaturas OPOSTAS, e a lateral ainda era mais clara -- lia como uma
+  // placa azul colada numa pagina quente. `stone-900` poe a lateral na mesma
+  // familia da marca laranja e no mesmo nivel de superficie dos cartoes.
+  //
+  // Nas outras 44 telas (fundo claro) nada muda de estrutura: a lateral
+  // continua escura, so deixou de puxar pro azul.
   return (
     <div className="flex h-screen bg-gray-100">
       {/* Overlay mobile */}
@@ -264,7 +274,7 @@ export function AdminLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 flex-shrink-0 bg-gray-900 text-white flex flex-col transform transition-transform duration-200 ease-in-out
+        className={`fixed inset-y-0 left-0 z-40 w-64 flex-shrink-0 bg-stone-900 text-white flex flex-col transform transition-transform duration-200 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:relative lg:translate-x-0`}
       >
@@ -461,7 +471,7 @@ export function AdminLayout() {
       {/* Conteúdo principal */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         {/* Topbar mobile com botão hamburguer */}
-        <header className="lg:hidden flex items-center h-14 px-4 bg-gray-900 text-white shrink-0">
+        <header className="lg:hidden flex items-center h-14 px-4 bg-stone-900 text-white shrink-0">
           <button
             onClick={() => setSidebarOpen(true)}
             className="p-2 rounded hover:bg-white/10 min-h-[44px] min-w-[44px] flex items-center justify-center"
