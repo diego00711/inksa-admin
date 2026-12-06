@@ -239,6 +239,31 @@ const RevenueChart = ({ data }) => (
   </div>
 );
 
+// O VOCABULARIO DE STATUS MORA NUM LUGAR SO.
+//
+// Os rotulos em portugues viviam dentro da pizza, e a lista de pedidos
+// recentes nao os enxergava: ela imprimia o status CRU do banco. Resultado,
+// num painel inteiro em portugues: "Delivered". Agora as duas leem daqui --
+// e quem inventar status novo acrescenta em UM lugar.
+const STATUS_ROTULO = {
+  pending: 'Pendente', accepted: 'Aceito', preparing: 'Preparando',
+  ready: 'Pronto', ready_for_pickup: 'Pronto', accepted_by_delivery: 'Aceito',
+  delivering: 'Em rota', on_the_way: 'Em rota',
+  delivered: 'Entregue', completed: 'Concluído',
+  cancelled: 'Cancelado', canceled: 'Cancelado',
+  awaiting_payment: 'Aguardando pgto', delivery_failed: 'Falhou',
+};
+
+// Estado vira forma, nao so texto: a etiqueta tem cor e dá pra ler de longe.
+const STATUS_TOM = {
+  delivered: 'bg-green-100 text-green-700', completed: 'bg-green-100 text-green-700',
+  cancelled: 'bg-red-100 text-red-700', canceled: 'bg-red-100 text-red-700',
+  delivery_failed: 'bg-red-100 text-red-700',
+  pending: 'bg-amber-100 text-amber-700', awaiting_payment: 'bg-amber-100 text-amber-700',
+};
+const tomDoStatus = (s) => STATUS_TOM[s] || 'bg-stone-100 text-stone-600';
+const rotuloDoStatus = (s) => STATUS_ROTULO[s] || (s || '-').replace(/_/g, ' ');
+
 const OrdersStatusPie = ({ data }) => {
   const cores = {
     pendente: COLORS.amber, pending: COLORS.amber,
@@ -246,12 +271,6 @@ const OrdersStatusPie = ({ data }) => {
     cancelado: COLORS.red, cancelled: COLORS.red, canceled: COLORS.red,
     em_andamento: COLORS.marca, preparing: COLORS.marca, on_the_way: COLORS.sky,
     accepted_by_delivery: COLORS.sky, awaiting_payment: COLORS.purple,
-  };
-  const rotulos = {
-    pending: 'Pendente', delivered: 'Entregue', completed: 'Concluído',
-    cancelled: 'Cancelado', canceled: 'Cancelado', preparing: 'Preparando',
-    on_the_way: 'Em rota', accepted_by_delivery: 'Aceito', awaiting_payment: 'Aguardando pgto',
-    ready_for_pickup: 'Pronto', delivery_failed: 'Falhou',
   };
   const entries = Object.entries(data || {}).filter(([, c]) => Number(c) > 0);
 
@@ -263,7 +282,7 @@ const OrdersStatusPie = ({ data }) => {
           <PieChart>
             <Pie
               data={entries.map(([s, c]) => ({
-                name: rotulos[s] || s.replace(/_/g, ' '),
+                name: rotuloDoStatus(s),
                 value: Number(c || 0),
                 color: cores[s] || COLORS.gray,
               }))}
@@ -310,16 +329,16 @@ const RecentOrdersList = ({ orders }) => (
             </div>
             <div className="shrink-0 text-right">
               <p className="font-bold tabular-nums text-stone-900">{brl(o.total_amount)}</p>
-              <p className="text-xs tabular-nums text-stone-500">
-                {/* Quanto ESTE pedido deixou pra Inksa. O valor total é quase
-                    todo do parceiro; sem isto o número engana. */}
-                {o.platform_commission > 0 && (
-                  <span className="text-green-600 font-medium">
-                    +{brl(o.platform_commission)}{' · '}
-                  </span>
-                )}
-                <span className="capitalize">{(o.status || '-').replace(/_/g, ' ')}</span>
-              </p>
+              {/* Quanto ESTE pedido deixou pra Inksa. O valor total é quase
+                  todo do parceiro; sem isto o número engana. */}
+              {o.platform_commission > 0 && (
+                <p className="text-xs font-medium tabular-nums text-green-600">
+                  +{brl(o.platform_commission)} pra Inksa
+                </p>
+              )}
+              <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${tomDoStatus(o.status)}`}>
+                {rotuloDoStatus(o.status)}
+              </span>
             </div>
           </div>
         ))}
