@@ -17,6 +17,7 @@ import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import EntregadoresAgoraModal from '../components/EntregadoresAgoraModal';
 import ClientesAgoraModal from '../components/ClientesAgoraModal';
 import PedidosFinalizadosModal from '../components/PedidosFinalizadosModal';
+import LojasAgoraModal from '../components/LojasAgoraModal';
 
 const COLORS = {
   blue: '#2563eb', green: '#22C55E', orange: '#F59E0B', red: '#EF4444',
@@ -320,6 +321,7 @@ export function DashboardPage() {
   const [verEntregadores, setVerEntregadores] = useState(false);
   const [verClientes, setVerClientes] = useState(false);
   const [verPedidos, setVerPedidos] = useState(false);
+  const [verLojas, setVerLojas] = useState(false);
 
   const makeRange = (p) => {
     const end = new Date();
@@ -449,8 +451,14 @@ export function DashboardPage() {
                : 'Todos os online recebem pedido'}
              onClick={() => setVerEntregadores(true)}
              acao="Quem, desde quando, último sinal" />
+        {/* "1 de 17" e verdade e nao serve pra nada. A lista responde as tres
+            perguntas que vinham atras e nao tinham resposta: quem esta aberta,
+            quem fechou por horario automatico (onde o botao nao adianta) e
+            quem tem o cardapio VAZIO -- que nao venderia nem aberta. */}
         <Kpi titulo="Lojas abertas agora" valor={`${op.lojasAbertas ?? 0} de ${op.lojasAprovadas ?? 0}`}
-             icone={DoorOpen} cor="bg-blue-100 text-blue-600" />
+             icone={DoorOpen} cor="bg-blue-100 text-blue-600"
+             onClick={() => setVerLojas(true)}
+             acao="Quem, e por que fechou" />
         <Kpi titulo="Pedidos em andamento" valor={k.ordersInProgress ?? 0} icone={Clock}
              cor="bg-purple-100 text-purple-600" />
         {/* Clicável desde 06/12/2026. Antes era um número sem saída: o Diego
@@ -500,6 +508,7 @@ export function DashboardPage() {
 
       {verEntregadores && <EntregadoresAgoraModal onClose={() => setVerEntregadores(false)} />}
       {verClientes && <ClientesAgoraModal onClose={() => setVerClientes(false)} />}
+      {verLojas && <LojasAgoraModal onClose={() => setVerLojas(false)} />}
       {verPedidos && (
         <PedidosFinalizadosModal
           onClose={() => setVerPedidos(false)}
