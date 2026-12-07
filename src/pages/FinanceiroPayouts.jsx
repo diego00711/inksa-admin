@@ -365,11 +365,21 @@ function PayoutDetailsModal({ open, payout, detail, loading, onClose, onCopy }) 
   );
 }
 
+// Vocabulario do gerador de repasse (logic/payout_processor.py).
+const CICLO = {
+  express: "express",
+  weekly: "semanal",
+  "bi-weekly": "quinzenal",
+  monthly: "mensal",
+};
+
 export default function FinanceiroPayouts() {
   const { notify } = useContext(NotificationContext);
 
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
+  // Resumo do que esta ABERTO, por parceiro. Nao sai de `items`: ver fetchPendentes.
+  const [pendentes, setPendentes] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const [partnerType, setPartnerType] = useState("");
@@ -412,19 +422,67 @@ export default function FinanceiroPayouts() {
     [partnerType, status, page]
   );
 
+  // QUANTO ESTA ABERTO, POR PARCEIRO.
+  //
+  // Busca PROPRIA, de proposito. A tabela mostra 20 por pagina e os repasses
+  // do mesmo parceiro nascem em rodadas diferentes, entao os 3 abertos dele
+  // caem em paginas diferentes. Somar o que esta na TELA devolveria um numero
+  // MENOR que a divida real -- e o estrago aqui e pagar um repasse, achar que
+  // fechou a conta, e deixar os outros dois pendurados. Numero errado e pior
+  // que numero nenhum: se eu nao conseguir a lista inteira, eu digo.
+  //
+  // Ignora os filtros da tabela por isso mesmo: e um alerta da operacao, nao
+  // uma leitura da view atual.
+  const fetchPendentes = useCallback(async () => {
+    try {
+      const res = await listPayouts({ status: "pending_transfer", limit: 200 });
+      const itens = Array.isArray(res.items) ? res.items : [];
+      const porParceiro = new Map();
+      for (const it of itens) {
+        const atual = porParceiro.get(it.partner_id) || {
+          partner_id: it.partner_id,
+          nome: it.partner_name || "(sem nome)",
+          tipo: it.partner_type,
+          valor: 0,
+          repasses: 0,
+          semPix: false,
+        };
+        atual.valor += Number(it.total_net ?? it.amount ?? 0);
+        atual.repasses += 1;
+        if (!it.pix_key) atual.semPix = true;
+        porParceiro.set(it.partner_id, atual);
+      }
+      const linhas = [...porParceiro.values()].sort((a, b) => b.valor - a.valor);
+      setPendentes({
+        linhas,
+        total: linhas.reduce((acc, l) => acc + l.valor, 0),
+        // O backend trava o limit em 200. Passando disso eu NAO sei o total,
+        // e a tela avisa em vez de mostrar soma incompleta como se fosse tudo.
+        parcial: Number(res.total || 0) > itens.length,
+      });
+    } catch (e) {
+      console.error(e);
+      setPendentes(null);
+    }
+  }, []);
+
   const fetchPage = useCallback(async () => {
     try {
       setLoading(true);
       const res = await listPayouts(params);
       setItems(res.items || []);
       setTotal(res.total || 0);
+      // Pega carona em TODO recarregamento (filtro, pagina, pos-pagamento,
+      // pos-cancelamento) sem precisar de chamada nova em cada acao. Sem
+      // await: se o resumo falhar, a tabela continua carregando normal.
+      fetchPendentes();
     } catch (e) {
       console.error(e);
       notify(`Falha ao carregar payouts: ${mensagemDeErro(e, 'tente de novo.', 'sem conexão agora — tente quando o sinal voltar.')}`, "error");
     } finally {
       setLoading(false);
     }
-  }, [params, notify]);
+  }, [params, notify, fetchPendentes]);
 
   // ESCONDER DA LISTA. Declarado DEPOIS de fetchPage porque depende dele.
   //
@@ -591,6 +649,52 @@ export default function FinanceiroPayouts() {
         </div>
       </div>
 
+      {pendentes && pendentes.linhas.length > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-semibold text-amber-900">
+              A pagar agora: <span className="tabular-nums">{brl(pendentes.total)}</span>
+              <span className="ml-1.5 font-normal text-amber-700">
+                · {pendentes.linhas.length}{" "}
+                {pendentes.linhas.length === 1 ? "parceiro" : "parceiros"}
+              </span>
+            </h2>
+            {pendentes.parcial && (
+              <span className="text-[11px] font-medium text-red-700">
+                mais de 200 repasses abertos — este total está INCOMPLETO
+              </span>
+            )}
+          </div>
+
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {pendentes.linhas.map((l) => (
+              <li
+                key={l.partner_id}
+                title={l.tipo === "restaurant" ? "Parceiro" : "Entregador"}
+                className={
+                  l.repasses > 1
+                    ? "rounded-md border border-amber-500 bg-white px-2 py-1 text-xs font-medium text-amber-900"
+                    : "rounded-md border border-amber-200 bg-white/70 px-2 py-1 text-xs text-gray-700"
+                }
+              >
+                {l.nome} · <span className="tabular-nums">{brl(l.valor)}</span>
+                <span className="text-gray-500">
+                  {" "}em {l.repasses} {l.repasses === 1 ? "repasse" : "repasses"}
+                </span>
+                {l.semPix && <span className="ml-1 text-red-600">sem PIX</span>}
+              </li>
+            ))}
+          </ul>
+
+          {pendentes.linhas.some((l) => l.repasses > 1) && (
+            <p className="mt-2 text-[11px] text-amber-800">
+              Os destacados têm <strong>mais de um repasse aberto</strong>. Pagar um não
+              fecha a conta — o resto continua pendente.
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="border rounded overflow-x-auto bg-white">
         <table className="w-full text-sm">
           <thead className="bg-gray-50">
@@ -627,7 +731,14 @@ export default function FinanceiroPayouts() {
                   "Pendente";
                 return (
                 <tr key={p.id} className="border-t hover:bg-gray-50">
-                  <td className="px-3 py-2 capitalize">{p.partner_type === "restaurant" ? "Parceiro" : "Entregador"}</td>
+                  <td className="px-3 py-2">
+                    <div className="capitalize">{p.partner_type === "restaurant" ? "Parceiro" : "Entregador"}</div>
+                    {/* Rotulo do ciclo. Se vier um valor que eu nao conheco,
+                        mostra o valor CRU em vez de inventar um nome. */}
+                    {p.cycle_type && (
+                      <div className="text-[11px] text-gray-400">{CICLO[p.cycle_type] || p.cycle_type}</div>
+                    )}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="font-medium text-gray-800">{p.partner_name || "—"}</div>
                     <div className="text-[11px] text-gray-400 font-mono">{p.partner_id}</div>
