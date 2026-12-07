@@ -38,16 +38,24 @@ import { numeroPedido } from '../utils/pedidoNumero';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 import ModalEscuro, { Secao, Linha, Pastilha, Dado } from './ModalEscuro';
 
+// Aqui NÃO mora a lista de status — ela vem do backend, derivada do mapa do
+// painel do restaurante. Isto é só a TRADUÇÃO para a pergunta desta tela, que é
+// outra: a loja quer saber "em que fase está", o admin quer saber "onde empacou".
+// Por isso "Pendente" virou "Ninguém aceitou ainda". Mesma fila, leitura de
+// triagem.
+//
+// Status que não estiver aqui cai em `status_label`, a palavra que a própria
+// loja lê ("Saiu para Entrega"), e nunca mais no código cru em inglês. Tinha
+// `ready_for_pickup` e `on_the_way` nesta lista: dois status inventados, que
+// não existem no sistema. Rótulo não é lugar de declarar status.
 const ROTULO = {
   pending: 'Ninguém aceitou ainda',
   awaiting_payment: 'Aguardando o pagamento',
   accepted: 'Aceito, não começou',
   preparing: 'Preparando',
   ready: 'Pronto no balcão',
-  ready_for_pickup: 'Pronto no balcão',
   accepted_by_delivery: 'Entregador aceitou',
   delivering: 'Na rua',
-  on_the_way: 'Na rua',
 };
 
 // Minutos viram algo que se lê sem contar nos dedos.
@@ -67,7 +75,7 @@ function LinhaPedido({ p }) {
           {numeroPedido(p)} · {brl(p.total_amount)}
         </p>
         <Pastilha tom={p.travado ? 'vermelho' : 'marca'} icone={p.travado ? AlertTriangle : Clock}>
-          {ROTULO[p.status] || p.status}
+          {ROTULO[p.status] || p.status_label || p.status}
         </Pastilha>
       </div>
 

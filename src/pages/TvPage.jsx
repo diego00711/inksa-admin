@@ -25,17 +25,26 @@ const POLL_MS = 30000;
 
 const int = (v) => Math.round(Number(v) || 0).toLocaleString('pt-BR');
 
+// O VOCABULÁRIO É O DO PAINEL DO RESTAURANTE, não um escrito aqui.
+//
+// Faltavam os três status REAIS `awaiting_payment`, `accepted_by_delivery` e
+// `delivering`, e sobravam `on_the_way`, `in_progress` e `completed`, que não
+// existem no sistema. O pedido na rua caía no fallback e esta TV — a única tela
+// que se lê do outro lado da sala — mostrava uma pastilha cinza escrita
+// "delivering", em inglês.
 const STATUS_META = {
-  pending:     { label: 'Aguardando',   cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30' },
-  accepted:    { label: 'Aceito',       cls: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
-  preparing:   { label: 'Em preparo',   cls: 'bg-blue-400/15 text-blue-300 ring-blue-400/30' },
-  ready:       { label: 'Pronto',       cls: 'bg-indigo-400/15 text-indigo-300 ring-indigo-400/30' },
-  on_the_way:  { label: 'A caminho',    cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30' },
-  in_progress: { label: 'Em andamento', cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30' },
-  delivered:   { label: 'Entregue',     cls: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30' },
-  completed:   { label: 'Concluído',    cls: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30' },
-  cancelled:   { label: 'Cancelado',    cls: 'bg-rose-400/15 text-rose-300 ring-rose-400/30' },
-  canceled:    { label: 'Cancelado',    cls: 'bg-rose-400/15 text-rose-300 ring-rose-400/30' },
+  awaiting_payment:     { label: 'Pagamento',    cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30' },
+  pending:              { label: 'Aguardando',   cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30' },
+  accepted:             { label: 'Aceito',       cls: 'bg-sky-400/15 text-sky-300 ring-sky-400/30' },
+  preparing:            { label: 'Em preparo',   cls: 'bg-blue-400/15 text-blue-300 ring-blue-400/30' },
+  ready:                { label: 'Pronto',       cls: 'bg-indigo-400/15 text-indigo-300 ring-indigo-400/30' },
+  accepted_by_delivery: { label: 'Na retirada',  cls: 'bg-purple-400/15 text-purple-300 ring-purple-400/30' },
+  delivering:           { label: 'A caminho',    cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30' },
+  delivered:            { label: 'Entregue',     cls: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30' },
+  delivery_failed:      { label: 'Não entregue', cls: 'bg-rose-400/15 text-rose-300 ring-rose-400/30' },
+  cancelled:            { label: 'Cancelado',    cls: 'bg-rose-400/15 text-rose-300 ring-rose-400/30' },
+  canceled:             { label: 'Cancelado',    cls: 'bg-rose-400/15 text-rose-300 ring-rose-400/30' },
+  archived:             { label: 'Arquivado',    cls: 'bg-slate-500/15 text-slate-300 ring-slate-500/30' },
 };
 
 const AVATAR_TONES = [

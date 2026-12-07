@@ -447,13 +447,15 @@ const RevenueChart = ({ data }) => (
 // recentes não os enxergava: ela imprimia o status CRU do banco. Resultado,
 // num painel inteiro em português: "Delivered". Agora as duas leem daqui —
 // e quem inventar status novo acrescenta em UM lugar.
+// A lista é a do painel do restaurante, na ordem da fila. `accepted_by_delivery`
+// dizia "Aceito" — a mesma palavra de `accepted`, dois estágios diferentes com
+// o mesmo nome. E havia `ready_for_pickup` e `on_the_way`, que não existem.
 const STATUS_ROTULO = {
-  pending: 'Pendente', accepted: 'Aceito', preparing: 'Preparando',
-  ready: 'Pronto', ready_for_pickup: 'Pronto', accepted_by_delivery: 'Aceito',
-  delivering: 'Em rota', on_the_way: 'Em rota',
-  delivered: 'Entregue', completed: 'Concluído',
-  cancelled: 'Cancelado', canceled: 'Cancelado',
-  awaiting_payment: 'Aguardando pgto', delivery_failed: 'Falhou',
+  awaiting_payment: 'Aguardando pgto', pending: 'Pendente',
+  accepted: 'Aceito', preparing: 'Preparando', ready: 'Pronto',
+  accepted_by_delivery: 'Aguardando retirada', delivering: 'Em rota',
+  delivered: 'Entregue', delivery_failed: 'Falhou',
+  cancelled: 'Cancelado', canceled: 'Cancelado', archived: 'Arquivado',
 };
 
 // Estado vira forma, não só texto: a etiqueta tem cor e dá pra ler de longe.
@@ -474,7 +476,7 @@ const OrdersStatusPie = ({ data }) => {
     pendente: COLORS.amber, pending: COLORS.amber,
     concluido: COLORS.green, delivered: COLORS.green, completed: COLORS.green,
     cancelado: COLORS.red, cancelled: COLORS.red, canceled: COLORS.red,
-    em_andamento: COLORS.marca, preparing: COLORS.marca, on_the_way: COLORS.sky,
+    em_andamento: COLORS.marca, preparing: COLORS.marca, delivering: COLORS.sky,
     accepted_by_delivery: COLORS.sky, awaiting_payment: COLORS.purple,
   };
   const entries = Object.entries(data || {}).filter(([, c]) => Number(c) > 0);
