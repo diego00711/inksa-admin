@@ -45,6 +45,9 @@ const FIELD_LABELS = {
   active_deliverymen: 'Entregadores Ativos',
   platformRevenue: 'Receita da Inksa',
   platformUnassigned: 'Diferença não atribuída',
+  platformNet: 'Resultado real',
+  platformNoSplitCount: 'Pedidos sem rateio',
+  platformNoSplitAmount: 'Valor sem rateio',
   platformCommission: 'Comissão da plataforma',
   deliveryMargin: 'Margem do frete',
   // Receita por dia
@@ -72,6 +75,7 @@ const MONEY_FIELDS = new Set([
   'totalRevenue', 'total_revenue', 'averageTicket', 'average_ticket',
   'daily_revenue', 'amount', 'total', 'total_amount', 'valor',
   'platformRevenue', 'platformCommission', 'deliveryMargin', 'platformUnassigned',
+  'platformNet', 'platformNoSplitAmount',
   'platform_commission', 'delivery_margin',
 ]);
 
@@ -122,7 +126,8 @@ const KPIS_PERIODO = ['ordersToday', 'averageTicket', 'newClientsToday', 'orders
 const KPIS_AGORA = ['ordersInProgress', 'restaurantsPending', 'activeDeliverymen'];
 // Mostrados na faixa de receita, não na grade.
 const KPIS_NA_FAIXA = ['platformRevenue', 'platformCommission', 'deliveryMargin',
-                       'platformUnassigned', 'totalRevenue'];
+                       'platformUnassigned', 'platformNet', 'platformNoSplitCount',
+                       'platformNoSplitAmount', 'totalRevenue'];
 
 function doisDigitos(n) {
   return String(n).padStart(2, '0');
@@ -231,12 +236,20 @@ function MetricsPanel({ data }) {
   const comissao = Number(data.platformCommission || 0);
   const margem = Number(data.deliveryMargin || 0);
   const receita = Number(data.platformRevenue ?? comissao + margem);
-  // O que o cliente pagou menos tudo que foi atribuído a alguém. Negativo = a
-  // plataforma bancou (desconto do Clube, cupom da plataforma, frete grátis de
-  // indicação) e isso não tem coluna no pedido. NÃO entra na receita de
-  // propósito: all-time ele é positivo por causa de pedido de teste com split
-  // incompleto, e somar trocaria um número errado por outro.
+  // O que o cliente pagou menos tudo que foi atribuído a alguém, SÓ nos
+  // pedidos que tiveram rateio. Negativo = a plataforma bancou (desconto do
+  // Clube, cupom da plataforma, frete grátis de indicação) e isso não tem
+  // coluna no pedido — é custo real, entra no resultado.
+  //
+  // ⚠️ Pedido SEM rateio nenhum não entra aqui: ele não tem com o que ser
+  // comparado. O caso real é dinheiro em entrega própria — a loja entregou e
+  // recebeu em espécie, nada passou pela Inksa. Misturar os dois dava
+  // "+R$ 19,28 não atribuído" all-time, que somado à receita inventaria
+  // faturamento. Vem separado em platformNoSplit* e é mostrado como aviso.
   const naoAtribuido = Number(data.platformUnassigned || 0);
+  const resultadoReal = Number(data.platformNet ?? receita + naoAtribuido);
+  const semRateio = Number(data.platformNoSplitCount || 0);
+  const semRateioValor = Number(data.platformNoSplitAmount || 0);
 
   return (
     <div className="space-y-5">
@@ -257,12 +270,26 @@ function MetricsPanel({ data }) {
               <div className="mt-3 pt-3 border-t border-white/20 text-sm">
                 <p>
                   Diferença não atribuída <strong>{fmtMoney(naoAtribuido)}</strong>
-                  {' '}&rarr; resultado real <strong>{fmtMoney(receita + naoAtribuido)}</strong>
+                  {' '}&rarr; resultado real <strong>{fmtMoney(resultadoReal)}</strong>
                 </p>
                 <p className="opacity-75 text-xs mt-1 leading-snug">
                   {naoAtribuido < 0
                     ? 'A plataforma bancou essa diferença: desconto do Clube, cupom da plataforma ou frete grátis de indicação. Não existe coluna no pedido pra isso — sai da conta entre o que o cliente pagou e a soma dos repasses.'
-                    : 'Sobrou valor sem dono nos repasses. Em geral é pedido antigo com split incompleto — vale conferir.'}
+                    : 'Sobrou valor sem dono nos repasses de pedidos que FORAM rateados. Isso é split incompleto — vale conferir pedido a pedido.'}
+                </p>
+              </div>
+            )}
+            {semRateio > 0 && (
+              <div className="mt-3 pt-3 border-t border-white/20 text-sm">
+                <p>
+                  {semRateio === 1 ? '1 pedido sem rateio' : `${semRateio} pedidos sem rateio`}
+                  {' '}<strong>{fmtMoney(semRateioValor)}</strong>, fora da conta acima
+                </p>
+                <p className="opacity-75 text-xs mt-1 leading-snug">
+                  Nenhuma das quatro colunas de rateio foi gravada, então não há o que
+                  comparar. Em geral é pagamento em espécie numa entrega própria: a loja
+                  entregou e recebeu na mão, e o dinheiro não passou pela Inksa. Se não for
+                  esse o caso, é rateio que faltou gravar.
                 </p>
               </div>
             )}
