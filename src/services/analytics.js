@@ -40,11 +40,14 @@ async function getJson(pathWithQuery) {
  * getTransactions, que rodavam o MESMO conjunto de queries três vezes por
  * carregamento. As três continuam exportadas pra quem ainda usa.
  */
-export async function getOverview({ from, to, limit = 20 } = {}) {
+export async function getOverview({ from, to, limit = 20, operacao = true } = {}) {
   const q = new URLSearchParams();
   if (from) q.set('from', from);
   if (to) q.set('to', to);
   if (limit) q.set('limit', String(limit));
+  // A tela de Relatórios não desenha o bloco de pendências. Pedir `operacao=0`
+  // tira uma query do caminho dela sem mudar nada pro dashboard.
+  if (!operacao) q.set('operacao', '0');
   const qs = q.toString();
   return getJson(`/api/admin/overview${qs ? `?${qs}` : ''}`);
 }

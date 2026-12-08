@@ -1,7 +1,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import DateRangePicker from '../components/DateRangePicker';
 import { financeApi } from '../services/finance';
-import { getMetrics, getRevenueSeries, getTransactions } from '../services/analytics';
+import { getOverview } from '../services/analytics';
 import {
   BarChart2, Download, Loader2, RefreshCcw, TrendingUp, List,
   DollarSign, ShoppingBag, Users, Receipt, XCircle, Clock, Store, Truck,
@@ -11,15 +11,22 @@ import { brl } from '../utils/dinheiro';
 import { mensagemDeErro } from '../utils/mensagemDeErro.js';
 
 const TABS = [
-  { id: 'metricas',   label: 'Métricas',    icon: BarChart2,   subtitle: 'Indicadores agregados do período' },
-  { id: 'receita',    label: 'Receita',     icon: TrendingUp,  subtitle: 'Faturamento por dia' },
-  { id: 'transacoes', label: 'Transações',  icon: List,        subtitle: 'Últimos pedidos detalhados' },
+  { id: 'metricas',   label: 'Métricas',    icon: BarChart2,   subtitle: 'Indicadores do período' },
+  { id: 'receita',    label: 'Receita',     icon: TrendingUp,  subtitle: 'Movimento por dia' },
+  { id: 'transacoes', label: 'Transações',  icon: List,        subtitle: 'Pedidos do período' },
 ];
 
-// Mapeamento de chaves técnicas -> labels amigáveis em PT-BR
+// Quantos pedidos a aba Transações traz. Acima disso a tela avisa que a lista
+// está cortada, em vez de deixar o rodapé somar um número menor que a verdade.
+const TETO_TRANSACOES = 200;
+
+// Mapeamento de chaves técnicas -> labels amigáveis em PT-BR.
+// ⚠️ Chave que não estiver aqui aparece com o nome técnico EM INGLÊS no
+// cartão. Foi o que aconteceu com platformCommission / platformRevenue /
+// deliveryMargin, que são justamente a receita de verdade da Inksa.
 const FIELD_LABELS = {
-  totalRevenue: 'Receita Total',
-  total_revenue: 'Receita Total',
+  totalRevenue: 'Transacionado (GMV)',
+  total_revenue: 'Transacionado (GMV)',
   ordersToday: 'Pedidos no período',
   orders_today: 'Pedidos no período',
   orders_count: 'Total de pedidos',
@@ -36,9 +43,13 @@ const FIELD_LABELS = {
   restaurants_pending: 'Parceiros Pendentes',
   activeDeliverymen: 'Entregadores Ativos',
   active_deliverymen: 'Entregadores Ativos',
+  platformRevenue: 'Receita da Inksa',
+  platformCommission: 'Comissão da plataforma',
+  deliveryMargin: 'Margem do frete',
   // Receita por dia
-  formatted_date: 'Data',
-  daily_revenue: 'Receita do dia',
+  dia: 'Data',
+  formatted_date: 'Dia',
+  daily_revenue: 'Movimento do dia',
   total_clients: 'Clientes acumulados',
   // Transações
   id: 'ID',
@@ -49,6 +60,8 @@ const FIELD_LABELS = {
   amount: 'Valor',
   total: 'Valor',
   total_amount: 'Valor',
+  platform_commission: 'Comissão',
+  delivery_margin: 'Margem frete',
   status: 'Status',
   payment_method: 'Pagamento',
 };
@@ -57,12 +70,16 @@ const FIELD_LABELS = {
 const MONEY_FIELDS = new Set([
   'totalRevenue', 'total_revenue', 'averageTicket', 'average_ticket',
   'daily_revenue', 'amount', 'total', 'total_amount', 'valor',
+  'platformRevenue', 'platformCommission', 'deliveryMargin',
+  'platform_commission', 'delivery_margin',
 ]);
 
-// Campos que são datas
-const DATE_FIELDS = new Set([
-  'formatted_date', 'created_at', 'updated_at', 'date', 'data',
-]);
+// Campos que são datas de verdade.
+// ⚠️ `formatted_date` NÃO entra aqui: ele vem 'DD/MM' (rótulo de eixo), e
+// `new Date("01/12")` no Chrome devolve 12 de JANEIRO de 2001. A tabela da
+// aba Receita mostrou "12/01/2001" em todas as linhas até 08/12/2026 por
+// causa disso. A data boa é o `dia`, em ISO.
+const DATE_FIELDS = new Set(['dia', 'created_at', 'updated_at', 'date', 'data']);
 
 // Ícone por chave
 const ICON_FOR = {
@@ -82,34 +99,44 @@ const ICON_FOR = {
   restaurants_pending: Store,
   activeDeliverymen: Truck,
   active_deliverymen: Truck,
+  platformRevenue: DollarSign,
+  platformCommission: Receipt,
+  deliveryMargin: Truck,
 };
 
-// Cor por categoria de campo
+// Cor por chave. Cor aqui é SEMÂNTICA, não enfeite: vermelho = o que deu
+// errado, âmbar = o que espera alguém. O resto é neutro, pra não competir com
+// a faixa de receita lá em cima.
 const COLOR_FOR = {
-  totalRevenue: 'bg-blue-600',
-  total_revenue: 'bg-blue-600',
-  averageTicket: 'bg-sky-500',
-  average_ticket: 'bg-sky-500',
-  ordersToday: 'bg-green-500',
-  orders_today: 'bg-green-500',
-  newClientsToday: 'bg-orange-500',
-  new_clients_today: 'bg-orange-500',
-  ordersInProgress: 'bg-purple-600',
-  orders_in_progress: 'bg-purple-600',
-  ordersCanceled: 'bg-red-500',
-  orders_canceled: 'bg-red-500',
-  restaurantsPending: 'bg-yellow-500',
-  restaurants_pending: 'bg-yellow-500',
-  activeDeliverymen: 'bg-green-700',
-  active_deliverymen: 'bg-green-700',
+  ordersCanceled: 'bg-red-600',
+  orders_canceled: 'bg-red-600',
+  restaurantsPending: 'bg-amber-600',
+  restaurants_pending: 'bg-amber-600',
 };
+
+// Ordem deliberada. Sem isto a grade saía na ordem em que o backend monta o
+// dicionário, e "Entregadores Ativos" vinha antes da receita.
+const KPIS_PERIODO = ['ordersToday', 'averageTicket', 'newClientsToday', 'ordersCanceled'];
+// Estado de AGORA: não dependem do período escolhido, e a tela diz isso.
+const KPIS_AGORA = ['ordersInProgress', 'restaurantsPending', 'activeDeliverymen'];
+// Mostrados na faixa de receita, não na grade.
+const KPIS_NA_FAIXA = ['platformRevenue', 'platformCommission', 'deliveryMargin', 'totalRevenue'];
+
+function doisDigitos(n) {
+  return String(n).padStart(2, '0');
+}
+
+function isoLocal(d) {
+  // ⚠️ NÃO usar toISOString(): ela converte pra UTC, então depois das 21h em
+  // Lages o "hoje" já vira o dia seguinte e o período abre errado.
+  return `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`;
+}
 
 function defaultRange() {
   const to = new Date();
   const from = new Date();
   from.setDate(to.getDate() - 7);
-  const fmt = (d) => d.toISOString().slice(0, 10);
-  return { from: fmt(from), to: fmt(to) };
+  return { from: isoLocal(from), to: isoLocal(to) };
 }
 
 function labelize(key) {
@@ -133,12 +160,17 @@ function fmtMoney(val) {
 
 function fmtDate(val) {
   if (!val) return '—';
+  // 'YYYY-MM-DD' puro: `new Date('2026-12-01')` é meia-noite UTC, que em Lages
+  // é 21h do dia 30. Era por isso que o cabeçalho mostrava um dia a menos que
+  // o filtro. Monta na mão, sem passar pelo fuso.
+  const so = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(val));
+  if (so) return `${so[3]}/${so[2]}/${so[1]}`;
   try {
     const d = new Date(val);
-    if (isNaN(d.getTime())) return val;
-    return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: val.length > 10 ? 'short' : undefined });
+    if (isNaN(d.getTime())) return String(val);
+    return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   } catch {
-    return val;
+    return String(val);
   }
 }
 
@@ -152,7 +184,7 @@ function fmtCell(key, value) {
 function statusBadge(status) {
   const s = String(status || '').toLowerCase();
   const cls =
-    s.includes('conclu')   ? 'bg-emerald-100 text-emerald-700' :
+    s.includes('conclu') || s.includes('deliver') ? 'bg-emerald-100 text-emerald-700' :
     s.includes('cancel')   ? 'bg-red-100 text-red-700' :
     s.includes('andament') ? 'bg-blue-100 text-blue-700' :
     s.includes('pendent')  ? 'bg-amber-100 text-amber-700' :
@@ -160,9 +192,9 @@ function statusBadge(status) {
   return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{status || '—'}</span>;
 }
 
-function KpiCard({ field, value }) {
+function KpiCard({ field, value, agora = false }) {
   const Icon = ICON_FOR[field] || BarChart2;
-  const color = COLOR_FOR[field] || 'bg-slate-600';
+  const color = COLOR_FOR[field] || 'bg-slate-700';
   const isMoney = MONEY_FIELDS.has(field);
   return (
     <div className={`p-4 sm:p-5 rounded-xl shadow-sm text-white ${color}`}>
@@ -173,53 +205,118 @@ function KpiCard({ field, value }) {
       <p className="text-2xl sm:text-3xl font-bold mt-2">
         {isMoney ? fmtMoney(value) : fmt(value)}
       </p>
+      {agora && (
+        <p className="text-[11px] uppercase tracking-wide opacity-75 mt-1">agora</p>
+      )}
     </div>
   );
 }
 
 function MetricsPanel({ data }) {
-  const rows = useMemo(() => {
+  const extras = useMemo(() => {
     if (!data) return [];
+    const conhecidos = new Set([...KPIS_PERIODO, ...KPIS_AGORA, ...KPIS_NA_FAIXA]);
+    // Campo novo que o backend passe a mandar não some da tela: cai aqui.
     return Object.entries(data)
-      .filter(([, v]) => typeof v !== 'object' || v === null)
-      .filter(([k]) => !k.startsWith('_'));
+      .filter(([k, v]) => !conhecidos.has(k) && !k.startsWith('_'))
+      .filter(([, v]) => typeof v !== 'object' || v === null);
   }, [data]);
 
-  if (rows.length === 0) {
-    return <EmptyState text="Nenhuma métrica disponível para este período." />;
-  }
+  if (!data) return <EmptyState text="Nenhuma métrica disponível para este período." />;
+
+  const comissao = Number(data.platformCommission || 0);
+  const margem = Number(data.deliveryMargin || 0);
+  const receita = Number(data.platformRevenue ?? comissao + margem);
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-      {rows.map(([key, value]) => (
-        <KpiCard key={key} field={key} value={value} />
-      ))}
+    <div className="space-y-5">
+      {/* A FAIXA DA RECEITA.
+          O número grande aqui é o que a Inksa ganhou — comissão + margem do
+          frete. O transacionado fica do lado, menor e rotulado, porque é o
+          número que todo mundo confunde com faturamento. */}
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="bg-slate-900 text-white p-5 sm:p-6">
+            <p className="text-xs uppercase tracking-wider opacity-80">Receita da Inksa no período</p>
+            <p className="text-3xl sm:text-4xl font-bold mt-1">{fmtMoney(receita)}</p>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              <span className="opacity-90">Comissão da plataforma <strong>{fmtMoney(comissao)}</strong></span>
+              <span className="opacity-90">Margem do frete <strong>{fmtMoney(margem)}</strong></span>
+            </div>
+          </div>
+          <div className="p-5 sm:p-6">
+            <p className="text-xs uppercase tracking-wider text-slate-400">Valor transacionado (GMV)</p>
+            <p className="text-2xl sm:text-3xl font-bold mt-1 text-slate-800">{fmtMoney(data.totalRevenue)}</p>
+            <p className="text-xs text-slate-500 mt-2 leading-snug">
+              Isto <strong>não</strong> é faturamento: a maior parte vai pro restaurante
+              e pro entregador. A receita a declarar é a faixa escura.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Contadores DO PERÍODO */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+        {KPIS_PERIODO.filter((k) => k in data).map((k) => (
+          <KpiCard key={k} field={k} value={data[k]} />
+        ))}
+      </div>
+
+      {/* Estado de AGORA — não obedece ao período, e a tela fala isso */}
+      {KPIS_AGORA.some((k) => k in data) && (
+        <div>
+          <p className="text-xs uppercase tracking-wide text-slate-400 mb-2">
+            Agora — não depende do período escolhido
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            {KPIS_AGORA.filter((k) => k in data).map((k) => (
+              <KpiCard key={k} field={k} value={data[k]} agora />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {extras.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          {extras.map(([k, v]) => <KpiCard key={k} field={k} value={v} />)}
+        </div>
+      )}
     </div>
   );
 }
 
 function RevenueTable({ data }) {
-  const total = useMemo(() => {
-    if (!Array.isArray(data)) return 0;
-    return data.reduce((sum, r) => sum + Number(r.daily_revenue || 0), 0);
+  const { total, diasComVenda } = useMemo(() => {
+    if (!Array.isArray(data)) return { total: 0, diasComVenda: 0 };
+    return {
+      total: data.reduce((sum, r) => sum + Number(r.daily_revenue || 0), 0),
+      // ⚠️ NÃO é data.length: a série vem de generate_series e traz TODO dia
+      // do período, inclusive os zerados. "Dias com movimento: 8" num período
+      // de 8 dias com 4 vendas era sempre o tamanho do período.
+      diasComVenda: data.filter((r) => Number(r.daily_revenue || 0) > 0).length,
+    };
   }, [data]);
 
   if (!Array.isArray(data) || data.length === 0) {
     return <EmptyState text="Nenhum dado de receita para o período." />;
   }
 
-  const cols = Object.keys(data[0]);
+  // Colunas explícitas, na ordem de leitura. Antes era Object.keys da primeira
+  // linha, que punha o valor antes da data.
+  const cols = ['dia', 'daily_revenue', 'total_clients'].filter((c) => c in data[0]);
 
   return (
     <div className="space-y-3">
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl p-4 sm:p-5 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-slate-900 text-white rounded-xl p-4 sm:p-5 flex items-center justify-between flex-wrap gap-3">
         <div>
-          <p className="text-xs uppercase opacity-90 tracking-wider">Receita acumulada</p>
+          <p className="text-xs uppercase opacity-80 tracking-wider">Transacionado no período</p>
           <p className="text-2xl sm:text-3xl font-bold mt-1">{fmtMoney(total)}</p>
         </div>
         <div className="text-right">
-          <p className="text-xs uppercase opacity-90 tracking-wider">Dias com movimento</p>
-          <p className="text-2xl sm:text-3xl font-bold mt-1">{data.length}</p>
+          <p className="text-xs uppercase opacity-80 tracking-wider">Dias com venda</p>
+          <p className="text-2xl sm:text-3xl font-bold mt-1">
+            {diasComVenda}<span className="text-base font-medium opacity-70"> de {data.length}</span>
+          </p>
         </div>
       </div>
 
@@ -236,9 +333,9 @@ function RevenueTable({ data }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {data.map((row, i) => (
-              <tr key={i} className="hover:bg-slate-50/60">
+              <tr key={row.dia || i} className={`hover:bg-slate-50/60 ${Number(row.daily_revenue || 0) > 0 ? '' : 'text-slate-400'}`}>
                 {cols.map((col) => (
-                  <td key={col} className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                  <td key={col} className="px-4 py-3 whitespace-nowrap">
                     {fmtCell(col, row[col])}
                   </td>
                 ))}
@@ -253,35 +350,44 @@ function RevenueTable({ data }) {
 
 function TransactionsTable({ data }) {
   const totals = useMemo(() => {
-    if (!Array.isArray(data)) return { sum: 0, count: 0 };
-    const sum = data.reduce((s, r) => s + Number(r.amount ?? r.total ?? r.total_amount ?? 0), 0);
-    return { sum, count: data.length };
+    if (!Array.isArray(data)) return { sum: 0, count: 0, receita: 0 };
+    const sum = data.reduce((s, r) => s + Number(r.total_amount ?? r.amount ?? r.total ?? 0), 0);
+    const receita = data.reduce(
+      (s, r) => s + Number(r.platform_commission || 0) + Number(r.delivery_margin || 0), 0);
+    return { sum, count: data.length, receita };
   }, [data]);
 
   if (!Array.isArray(data) || data.length === 0) {
     return <EmptyState text="Nenhuma transação no período." />;
   }
 
-  // Reordena colunas pra ordem mais útil ao ler
-  const allCols = Object.keys(data[0]);
-  const priorityOrder = ['created_at', 'customer_name', 'client_name', 'restaurant_name', 'amount', 'total', 'total_amount', 'status'];
-  const cols = [
-    ...priorityOrder.filter((c) => allCols.includes(c)),
-    ...allCols.filter((c) => !priorityOrder.includes(c) && c !== 'id'),
-  ];
+  const cols = ['created_at', 'client_name', 'restaurant_name', 'total_amount',
+                'status', 'payment_method', 'platform_commission', 'delivery_margin']
+    .filter((c) => c in data[0]);
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-xl p-4">
-          <p className="text-xs uppercase opacity-90 tracking-wider">Volume total</p>
-          <p className="text-xl sm:text-2xl font-bold mt-1">{fmtMoney(totals.sum)}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-slate-900 text-white rounded-xl p-4">
+          <p className="text-xs uppercase opacity-80 tracking-wider">Receita da Inksa</p>
+          <p className="text-xl sm:text-2xl font-bold mt-1">{fmtMoney(totals.receita)}</p>
         </div>
-        <div className="bg-gradient-to-br from-slate-700 to-slate-800 text-white rounded-xl p-4">
-          <p className="text-xs uppercase opacity-90 tracking-wider">Transações</p>
-          <p className="text-xl sm:text-2xl font-bold mt-1">{totals.count}</p>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <p className="text-xs uppercase text-slate-400 tracking-wider">Transacionado</p>
+          <p className="text-xl sm:text-2xl font-bold mt-1 text-slate-800">{fmtMoney(totals.sum)}</p>
+        </div>
+        <div className="bg-white border border-slate-200 rounded-xl p-4">
+          <p className="text-xs uppercase text-slate-400 tracking-wider">Pedidos</p>
+          <p className="text-xl sm:text-2xl font-bold mt-1 text-slate-800">{totals.count}</p>
         </div>
       </div>
+
+      {totals.count >= TETO_TRANSACOES && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <strong>A lista está cortada em {TETO_TRANSACOES} pedidos.</strong> Os totais aí em
+          cima só somam o que está na tela — para o período inteiro, use a planilha.
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-100 text-sm">
@@ -296,7 +402,7 @@ function TransactionsTable({ data }) {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {data.map((row, i) => (
-              <tr key={i} className="hover:bg-slate-50/60">
+              <tr key={row.id || i} className="hover:bg-slate-50/60">
                 {cols.map((col) => (
                   <td key={col} className="px-4 py-3 text-slate-700 whitespace-nowrap">
                     {col === 'status' ? statusBadge(row[col]) : fmtCell(col, row[col])}
@@ -329,26 +435,25 @@ export default function ReportsPage() {
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(false);
 
+  // UMA chamada pras três abas.
+  //
+  // Antes cada aba chamava a sua rota, e as três montavam o MESMO payload no
+  // backend inteiro só pra devolver uma fatia — trocar de aba refazia o
+  // relatório todo. Com o app nos EUA e o banco em SP, a aba Transações
+  // levava ~18s. Agora troca de aba não vai na rede.
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setData(null);
     try {
-      let result;
-      if (activeTab === 'metricas') {
-        result = await getMetrics(range);
-      } else if (activeTab === 'receita') {
-        result = await getRevenueSeries(range);
-      } else {
-        result = await getTransactions({ ...range, limit: 50 });
-      }
-      setData(result);
+      const res = await getOverview({ ...range, limit: TETO_TRANSACOES, operacao: false });
+      setData(res);
     } catch (err) {
+      setData(null);
       setError(mensagemDeErro(err, 'Falha ao carregar relatório'));
     } finally {
       setLoading(false);
     }
-  }, [activeTab, range]);
+  }, [range]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -405,8 +510,10 @@ export default function ReportsPage() {
             <span className="hidden sm:inline">Atualizar</span>
           </button>
           <button
-            onClick={handleExport}
-            disabled={downloading}
+            /* ⚠️ Tem que ser uma arrow: `onClick={handleExport}` passa o EVENTO
+               do React como `scope`, e ia `scope=[object Object]` na URL. */
+            onClick={() => handleExport('orders')}
+            disabled={!!downloading}
             className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 sm:px-4 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-700 disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
@@ -429,7 +536,7 @@ export default function ReportsPage() {
           <div className="min-w-0">
             <h2 className="font-semibold text-slate-900">Planilha para o contador</h2>
             <p className="text-sm text-slate-500 mt-0.5">
-              Período de <strong>{range.from}</strong> a <strong>{range.to}</strong>, escolhido
+              Período de <strong>{fmtDate(range.from)}</strong> a <strong>{fmtDate(range.to)}</strong>, escolhido
               no seletor acima. Pedidos cancelados ficam de fora.
             </p>
             <p className="text-sm text-slate-500 mt-1">
@@ -503,7 +610,7 @@ export default function ReportsPage() {
         {loading ? (
           <div className="flex h-48 items-center justify-center gap-2 text-slate-400 bg-white rounded-xl border border-slate-100">
             <Loader2 className="h-5 w-5 animate-spin" />
-            <span className="text-sm">Carregando {activeTabMeta?.label.toLowerCase()}…</span>
+            <span className="text-sm">Carregando relatório…</span>
           </div>
         ) : error ? (
           <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
@@ -518,9 +625,9 @@ export default function ReportsPage() {
           </div>
         ) : (
           <>
-            {activeTab === 'metricas' && <MetricsPanel data={data} />}
-            {activeTab === 'receita' && <RevenueTable data={data} />}
-            {activeTab === 'transacoes' && <TransactionsTable data={data} />}
+            {activeTab === 'metricas' && <MetricsPanel data={data?.kpis} />}
+            {activeTab === 'receita' && <RevenueTable data={data?.chartData} />}
+            {activeTab === 'transacoes' && <TransactionsTable data={data?.recentOrders} />}
           </>
         )}
       </div>
