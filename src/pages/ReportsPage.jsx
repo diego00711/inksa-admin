@@ -484,7 +484,8 @@ export default function ReportsPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await getOverview({ ...range, limit: TETO_TRANSACOES, operacao: false });
+      const res = await getOverview({ ...range, limit: TETO_TRANSACOES,
+                                      operacao: false, kpisPeriodo: true });
       setData(res);
     } catch (err) {
       setData(null);
