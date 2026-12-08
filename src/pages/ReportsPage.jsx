@@ -44,6 +44,7 @@ const FIELD_LABELS = {
   activeDeliverymen: 'Entregadores Ativos',
   active_deliverymen: 'Entregadores Ativos',
   platformRevenue: 'Receita da Inksa',
+  platformUnassigned: 'Diferença não atribuída',
   platformCommission: 'Comissão da plataforma',
   deliveryMargin: 'Margem do frete',
   // Receita por dia
@@ -70,7 +71,7 @@ const FIELD_LABELS = {
 const MONEY_FIELDS = new Set([
   'totalRevenue', 'total_revenue', 'averageTicket', 'average_ticket',
   'daily_revenue', 'amount', 'total', 'total_amount', 'valor',
-  'platformRevenue', 'platformCommission', 'deliveryMargin',
+  'platformRevenue', 'platformCommission', 'deliveryMargin', 'platformUnassigned',
   'platform_commission', 'delivery_margin',
 ]);
 
@@ -120,7 +121,8 @@ const KPIS_PERIODO = ['ordersToday', 'averageTicket', 'newClientsToday', 'orders
 // Estado de AGORA: não dependem do período escolhido, e a tela diz isso.
 const KPIS_AGORA = ['ordersInProgress', 'restaurantsPending', 'activeDeliverymen'];
 // Mostrados na faixa de receita, não na grade.
-const KPIS_NA_FAIXA = ['platformRevenue', 'platformCommission', 'deliveryMargin', 'totalRevenue'];
+const KPIS_NA_FAIXA = ['platformRevenue', 'platformCommission', 'deliveryMargin',
+                       'platformUnassigned', 'totalRevenue'];
 
 function doisDigitos(n) {
   return String(n).padStart(2, '0');
@@ -227,6 +229,12 @@ function MetricsPanel({ data }) {
   const comissao = Number(data.platformCommission || 0);
   const margem = Number(data.deliveryMargin || 0);
   const receita = Number(data.platformRevenue ?? comissao + margem);
+  // O que o cliente pagou menos tudo que foi atribuído a alguém. Negativo = a
+  // plataforma bancou (desconto do Clube, cupom da plataforma, frete grátis de
+  // indicação) e isso não tem coluna no pedido. NÃO entra na receita de
+  // propósito: all-time ele é positivo por causa de pedido de teste com split
+  // incompleto, e somar trocaria um número errado por outro.
+  const naoAtribuido = Number(data.platformUnassigned || 0);
 
   return (
     <div className="space-y-5">
@@ -243,6 +251,19 @@ function MetricsPanel({ data }) {
               <span className="opacity-90">Comissão da plataforma <strong>{fmtMoney(comissao)}</strong></span>
               <span className="opacity-90">Margem do frete <strong>{fmtMoney(margem)}</strong></span>
             </div>
+            {Math.abs(naoAtribuido) >= 0.01 && (
+              <div className="mt-3 pt-3 border-t border-white/20 text-sm">
+                <p>
+                  Diferença não atribuída <strong>{fmtMoney(naoAtribuido)}</strong>
+                  {' '}&rarr; resultado real <strong>{fmtMoney(receita + naoAtribuido)}</strong>
+                </p>
+                <p className="opacity-75 text-xs mt-1 leading-snug">
+                  {naoAtribuido < 0
+                    ? 'A plataforma bancou essa diferença: desconto do Clube, cupom da plataforma ou frete grátis de indicação. Não existe coluna no pedido pra isso — sai da conta entre o que o cliente pagou e a soma dos repasses.'
+                    : 'Sobrou valor sem dono nos repasses. Em geral é pedido antigo com split incompleto — vale conferir.'}
+                </p>
+              </div>
+            )}
           </div>
           <div className="p-5 sm:p-6">
             <p className="text-xs uppercase tracking-wider text-slate-400">Valor transacionado (GMV)</p>
