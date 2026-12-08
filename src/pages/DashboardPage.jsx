@@ -310,7 +310,19 @@ const Faisca = ({ dados, chave = 'daily_revenue' }) => {
 //
 // A faísca embaixo é o volume do período, ROTULADA como volume: ela não é o
 // desenho da receita, e insinuar isso seria inventar número.
-const CardHero = ({ receita, comissao, margem, serie, periodo }) => (
+// O NÚMERO GRANDE É O LÍQUIDO, não comissão + margem.
+//
+// O cartão promete "o que fica com a plataforma" e durante meses mostrou o
+// BRUTO. Quando a Inksa banca um desconto (frete grátis de indicação no
+// #1001, Clube no #1037) esse dinheiro sai do caixa dela e não tem coluna no
+// pedido — só aparece na diferença entre o que o cliente pagou e a soma dos
+// repasses. Com R$ 10,84 de bruto e R$ 6,72 bancado, o que fica é R$ 4,12.
+// O bruto não sumiu: está escrito na linha de baixo, que é o número que o
+// contador usa.
+const CardHero = ({ liquido, receita, comissao, margem, bancado,
+                    semRateio, semRateioValor, serie, periodo }) => {
+  const temBancado = Math.abs(Number(bancado) || 0) >= 0.005;
+  return (
   <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-orange-500 via-orange-500 to-orange-600 p-6 text-white shadow-xl shadow-orange-950/40 ring-1 ring-orange-400/30">
     <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/20 blur-3xl" />
     <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-white/30" />
@@ -321,10 +333,12 @@ const CardHero = ({ receita, comissao, margem, serie, periodo }) => (
           Receita da Inksa
         </p>
         <p className="mt-2 break-words text-[2.75rem] font-bold leading-none tracking-tighter tabular-nums">
-          {brl(receita)}
+          {brl(liquido)}
         </p>
         <p className="mt-2.5 text-xs leading-relaxed text-orange-50/80">
-          O que fica com a plataforma — comissão + margem de frete
+          {temBancado
+            ? `O que fica com a plataforma: bruto ${brl(receita)}, menos ${brl(Math.abs(bancado))} que ela bancou`
+            : 'O que fica com a plataforma — comissão + margem de frete'}
         </p>
       </div>
       <TrendingUp className="h-8 w-8 shrink-0 text-white/50" />
@@ -341,6 +355,23 @@ const CardHero = ({ receita, comissao, margem, serie, periodo }) => (
       </div>
     </div>
 
+    {temBancado && (
+      <div className="relative mt-3 flex items-baseline justify-between gap-3 border-t border-white/25 pt-3">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-50/75">
+          Descontos bancados
+        </p>
+        <p className="text-base font-semibold tabular-nums">{brl(bancado)}</p>
+      </div>
+    )}
+
+    {semRateio > 0 && (
+      <p className="relative mt-3 rounded-lg bg-white/10 px-3 py-2 text-[11px] leading-snug text-orange-50/85">
+        {semRateio === 1 ? '1 pedido sem rateio' : `${semRateio} pedidos sem rateio`}{' '}
+        ({brl(semRateioValor)}) {semRateio === 1 ? 'fica' : 'ficam'} fora desta conta:
+        ou o dinheiro não passou pela Inksa, ou o rateio não foi gravado.
+      </p>
+    )}
+
     {serie?.length > 1 && (
       <div className="relative mt-4 border-t border-white/25 pt-3">
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-orange-50/75">
@@ -350,7 +381,8 @@ const CardHero = ({ receita, comissao, margem, serie, periodo }) => (
       </div>
     )}
   </div>
-);
+  );
+};
 
 // ZERO E NÚMERO VIVO NÃO PODEM TER A MESMA CARA.
 //
@@ -744,9 +776,13 @@ export function DashboardPage() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 sm:gap-5">
           <CardHero
+            liquido={k.platformNet ?? k.platformRevenue}
             receita={k.platformRevenue}
             comissao={k.platformCommission}
             margem={k.deliveryMargin}
+            bancado={k.platformUnassigned}
+            semRateio={k.platformNoSplitCount}
+            semRateioValor={k.platformNoSplitAmount}
             serie={dados.chartData}
             periodo={period}
           />
