@@ -4,7 +4,7 @@ import { financeApi } from '../services/finance';
 import { getOverview } from '../services/analytics';
 import {
   BarChart2, Download, Loader2, RefreshCcw, TrendingUp, List,
-  DollarSign, ShoppingBag, Users, Receipt, XCircle, Clock, Store, Truck,
+  DollarSign, ShoppingBag, Users, Receipt, XCircle, Clock, Store, Truck, Banknote,
 } from 'lucide-react';
 import { NotificationContext } from '../context/NotificationContext';
 import { brl } from '../utils/dinheiro';
@@ -509,7 +509,7 @@ export default function ReportsPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const sufixo = scope === 'resumo' ? 'resumo_parceiro' : 'pedidos';
+      const sufixo = { resumo: 'resumo_parceiro', repasses: 'repasses_pix' }[scope] || 'pedidos';
       a.download = `inksa_${sufixo}_${range.from}_a_${range.to}.csv`;
       document.body.appendChild(a);
       a.click();
@@ -579,10 +579,16 @@ export default function ReportsPage() {
               no seletor acima. Pedidos cancelados ficam de fora.
             </p>
             <p className="text-sm text-slate-500 mt-1">
-              <strong>Sem nome de cliente</strong> em nenhum dos dois arquivos. O entregador
+              <strong>Sem nome de cliente</strong> em nenhum dos arquivos. O entregador
               aparece só no resumo, agregado — uma linha por pessoa no período, porque autônomo
               tem implicação fiscal e o contador precisa do valor por pessoa. No pedido a pedido
               não vai nome nenhum.
+            </p>
+            <p className="text-sm text-slate-500 mt-1">
+              O <strong>resumo por parceiro</strong> e os <strong>repasses</strong> levam
+              chave PIX e CNPJ/CPF de quem recebeu. São dados do cadastro de hoje, não uma
+              cópia do momento do pagamento — o que amarra cada PIX é a coluna{' '}
+              <em>referência</em>, que é o id da transferência no provedor.
             </p>
           </div>
         </div>
@@ -603,6 +609,15 @@ export default function ReportsPage() {
           >
             <List className="h-4 w-4" />
             {downloading === 'orders' ? 'Gerando…' : 'Pedido a pedido'}
+          </button>
+          <button
+            onClick={() => handleExport('repasses')}
+            disabled={!!downloading}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-white border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            title="Um PIX por linha: pra quem foi, chave, documento e referencia da transferencia"
+          >
+            <Banknote className="h-4 w-4" />
+            {downloading === 'repasses' ? 'Gerando…' : 'Repasses (PIX)'}
           </button>
           <button
             onClick={() => handleExport('orders', true)}
