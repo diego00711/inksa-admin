@@ -196,7 +196,9 @@ function statusBadge(status) {
 
 function KpiCard({ field, value, agora = false }) {
   const Icon = ICON_FOR[field] || BarChart2;
-  const color = COLOR_FOR[field] || 'bg-slate-700';
+  // Cor de alerta SÓ quando há o que olhar. "Parceiros Pendentes: 0" num
+  // cartão laranja é o alerta que ensina a pessoa a ignorar alerta.
+  const color = (Number(value) > 0 && COLOR_FOR[field]) || 'bg-slate-700';
   const isMoney = MONEY_FIELDS.has(field);
   return (
     <div className={`p-4 sm:p-5 rounded-xl shadow-sm text-white ${color}`}>
@@ -369,13 +371,24 @@ function RevenueTable({ data }) {
   );
 }
 
+// Mesma lista que o export CSV usa pra tirar cancelado da conta.
+function foiCancelado(status) {
+  const s = String(status || '').toLowerCase();
+  return s.includes('cancel') || s.includes('reject');
+}
+
 function TransactionsTable({ data }) {
   const totals = useMemo(() => {
-    if (!Array.isArray(data)) return { sum: 0, count: 0, receita: 0 };
-    const sum = data.reduce((s, r) => s + Number(r.total_amount ?? r.amount ?? r.total ?? 0), 0);
-    const receita = data.reduce(
+    if (!Array.isArray(data)) return { sum: 0, count: 0, receita: 0, cancelados: 0 };
+    // ⚠️ O dinheiro soma SÓ o que não foi cancelado, senão este cartão diz
+    // R$ 585,89 enquanto as abas Métricas e Receita dizem R$ 505,88 na mesma
+    // tela — a diferença são os dois cancelados. A LISTA mostra os oito; o
+    // total é do que de fato aconteceu.
+    const validos = data.filter((r) => !foiCancelado(r.status));
+    const sum = validos.reduce((s, r) => s + Number(r.total_amount ?? r.amount ?? r.total ?? 0), 0);
+    const receita = validos.reduce(
       (s, r) => s + Number(r.platform_commission || 0) + Number(r.delivery_margin || 0), 0);
-    return { sum, count: data.length, receita };
+    return { sum, count: data.length, receita, cancelados: data.length - validos.length };
   }, [data]);
 
   if (!Array.isArray(data) || data.length === 0) {
@@ -400,6 +413,11 @@ function TransactionsTable({ data }) {
         <div className="bg-white border border-slate-200 rounded-xl p-4">
           <p className="text-xs uppercase text-slate-400 tracking-wider">Pedidos</p>
           <p className="text-xl sm:text-2xl font-bold mt-1 text-slate-800">{totals.count}</p>
+          {totals.cancelados > 0 && (
+            <p className="text-xs text-slate-500 mt-0.5">
+              {totals.cancelados} cancelado{totals.cancelados > 1 ? 's' : ''}, fora dos totais
+            </p>
+          )}
         </div>
       </div>
 
