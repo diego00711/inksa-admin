@@ -18,10 +18,20 @@ function adminRate(f) {
   if (!isFinite(pct)) return 0;
   return Math.min(Math.max(pct, 0), 100) / 100;
 }
-// Repasse ao entregador = frete integral menos a % de administração.
-// Nunca gera margem negativa (a margem é sempre uma fração positiva do frete).
+// Taxa de COLETA: valor fixo pago ao entregador pela ida ATÉ A LOJA. O frete
+// é calculado da loja ao cliente, então essa perna nunca era paga por ninguém.
+// Quem banca é a plataforma — o frete do cliente não muda. Key courier_pickup_fee.
+function coletaFee(f) {
+  const v = parseFloat(f.courier_pickup_fee);
+  return isFinite(v) && v > 0 ? v : 0;
+}
+// Repasse ao entregador = frete menos a % de administração, MAIS a coleta.
+// ⚠️ Com coleta > 0 a margem da plataforma fica negativa — é o subsídio, e é
+// o número certo. Frete zero = retirada: sem entregador, sem coleta (mesma
+// guarda do servidor, em utils/platform_settings.calculate_courier_payout).
 function calcRepasseEntregador(f, km) {
-  return calcFreteCobrado(f, km) * (1 - adminRate(f));
+  const frete = calcFreteCobrado(f, km);
+  return frete > 0 ? frete * (1 - adminRate(f)) + coletaFee(f) : 0;
 }
 
 const DEFAULTS = {
@@ -75,6 +85,7 @@ const DEFAULTS = {
   // Repasse ao entregador: recebe o frete integral menos esta % de administração.
   // (key financial_delivery_commission, percentual humano — 15 = 15%)
   financial_delivery_commission: '15',
+  courier_pickup_fee: '2.50',
 };
 
 function SectionCard({ icon: Icon, title, children }) {
@@ -394,8 +405,10 @@ export default function SettingsPage() {
       {/* Repasse ao Entregador */}
       <SectionCard icon={Bike} title="Repasse ao Entregador">
         <p className="text-xs text-gray-500 mb-4">
-          Modelo: <strong>o entregador recebe o frete integral menos a taxa de administração</strong> abaixo.
-          A margem da plataforma é sempre essa % do frete — nunca fica negativa, em qualquer distância.
+          Modelo: <strong>frete menos a taxa de administração, mais a taxa de coleta</strong>.
+          A coleta paga a ida <strong>até a loja</strong> — perna que o frete nunca cobriu, porque ele é
+          calculado da loja até o cliente. Quem banca é a plataforma: <strong>o frete do cliente não muda</strong>,
+          e por isso a margem abaixo fica negativa. É o subsídio, e é o valor certo.
         </p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field
@@ -409,11 +422,23 @@ export default function SettingsPage() {
               className={inputCls}
             />
           </Field>
+          <Field
+            label="Taxa de coleta (R$ por entrega)"
+            hint="Valor fixo pago ao entregador pela ida até a loja. Sai da plataforma, não do frete do cliente. 0 desliga."
+          >
+            <input
+              type="number" min="0" step="0.50"
+              value={fields.courier_pickup_fee}
+              onChange={(e) => set('courier_pickup_fee', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
         </div>
         <div className="mt-4 p-3 rounded-md bg-blue-50 border border-blue-100 text-xs text-blue-800">
           <strong>Exemplo:</strong> administração de {fields.financial_delivery_commission || '0'}%
-          {' '}→ num frete de R$ 12,50, o entregador recebe {brl(12.5 * (1 - adminRate(fields)))}
-          {' '}e a plataforma retém {brl(12.5 * adminRate(fields))}.
+          {' '}e coleta de {brl(coletaFee(fields))} → num frete de R$ 12,50, o entregador recebe{' '}
+          {brl(12.5 * (1 - adminRate(fields)) + coletaFee(fields))}
+          {' '}e a plataforma fica com {brl(12.5 - (12.5 * (1 - adminRate(fields)) + coletaFee(fields)))}.
         </div>
       </SectionCard>
 
@@ -476,8 +501,9 @@ export default function SettingsPage() {
             return (
               <div className="mt-3 flex items-start gap-2 rounded-md bg-red-50 border border-red-100 px-3 py-2 text-xs text-red-700">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                Nesta distância a plataforma <strong>subsidia</strong> o frete (paga mais ao entregador do que cobra do cliente).
-                Revise as taxas se não for intencional.
+                A plataforma <strong>subsidia</strong> {brl(Math.abs(margem))} nesta entrega — paga mais ao
+                entregador do que cobra do cliente. Com taxa de coleta ligada isso é <strong>esperado</strong>:
+                é ela aparecendo. Só revise se o valor não bater com a coleta configurada.
               </div>
             );
           }
