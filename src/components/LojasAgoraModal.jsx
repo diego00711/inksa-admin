@@ -30,6 +30,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   DoorOpen, DoorClosed, Clock, Hand, BookX, Bike, Truck,
+  Smartphone, Monitor, BellOff, HelpCircle,
 } from 'lucide-react';
 import authService from '../services/authService';
 import { API_BASE_URL } from '../services/api';
@@ -45,11 +46,33 @@ function semSinal(horas) {
   return `painel há ${d} ${d === 1 ? 'dia' : 'dias'}`;
 }
 
+// ONDE O PARCEIRO RECEBE O AVISO DE PEDIDO NOVO — e se ele TOCA.
+//
+// São três mundos, e só um é mudo:
+//   app ........... toca (canal `inksa_urgente`, só existe dentro do APK)
+//   pc ............ toca (o navegador fica na tela, ninguém o mata)
+//   celular-web ... NÃO TOCA. O Android desliga o navegador em segundo plano.
+//
+// Medido sobre os pedidos desde 01/10/2026: as lojas de PC perderam 1 pedido
+// em 14; as de celular, 3 em 8. As três que já deixaram pedido morrer eram
+// todas de celular. Este campo é o que transforma "acho que é o celular dele"
+// em lista — e lista dá pra ligar.
+const PAINEL = {
+  'app':         { texto: 'app instalado', icone: Smartphone, alerta: false },
+  'pc':          { texto: 'painel no PC',  icone: Monitor,    alerta: false },
+  'celular-web': { texto: 'celular pelo site — NÃO TOCA', icone: BellOff, alerta: true },
+};
+// null = nunca registrou token. Não é o mesmo que "não toca": é "não sabemos",
+// e vale tanto pra loja que nunca abriu o painel quanto pra quem só vai
+// aparecer no próximo login, agora que o app passou a mandar a plataforma.
+const PAINEL_DESCONHECIDO = { texto: 'aviso: sem registro', icone: HelpCircle, alerta: false };
+
 // Um mês sem abrir o painel não é detalhe: é uma loja sem ninguém do outro lado.
 const ABANDONADA_HORAS = 24 * 30;
 
 function LinhaLoja({ l }) {
   const sumida = l.horas_sem_painel == null || l.horas_sem_painel >= ABANDONADA_HORAS;
+  const painel = PAINEL[l.painel] || PAINEL_DESCONHECIDO;
   const tom = l.itens === 0 ? 'ambar' : l.aberta ? 'verde' : 'neutro';
 
   return (
@@ -73,6 +96,10 @@ function LinhaLoja({ l }) {
         </Dado>
         <Dado tom={sumida ? 'font-medium text-amber-300' : 'text-stone-500'}>
           {semSinal(l.horas_sem_painel)}
+        </Dado>
+        <Dado icone={painel.icone}
+              tom={painel.alerta ? 'font-semibold text-amber-300' : 'text-stone-500'}>
+          {painel.texto}
         </Dado>
       </p>
     </Linha>
