@@ -20,7 +20,8 @@ const inputCls = 'mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-s
 const BENEFIT_FIELDS = {
   client: [
     { key: 'free_delivery_always', label: 'Frete grátis em todos os pedidos', type: 'bool' },
-    { key: 'free_delivery_from_nth', label: 'Frete grátis a partir do Nº pedido do mês', type: 'int', placeholder: 'ex: 5' },
+    { key: 'free_delivery_every_nth', label: '1 frete grátis A CADA N pedidos (prêmio periódico)', type: 'int', placeholder: 'ex: 15' },
+    { key: 'free_delivery_from_nth', label: '⚠️ Frete grátis A PARTIR DO Nº pedido do mês (daí em diante TODOS saem grátis)', type: 'int', placeholder: 'deixe vazio' },
     { key: 'subtotal_discount_pct', label: '% de desconto no subtotal', type: 'num', placeholder: 'ex: 10' },
     // A comissão da Inksa é FIXA por pedido, mas a % cresce com o ticket: 5%
     // num pedido de R$300 custa R$15, mais que o dobro da receita dele. Este
