@@ -86,6 +86,12 @@ const DEFAULTS = {
   // (key financial_delivery_commission, percentual humano — 15 = 15%)
   financial_delivery_commission: '15',
   courier_pickup_fee: '2.50',
+  // Coleta por distância e escalada da oferta (21/12/2026).
+  courier_pickup_base_fee: '1.00',
+  courier_pickup_per_km_fee: '1.00',
+  courier_pickup_fee_max: '12.00',
+  courier_offer_bonus_step: '2.00',
+  courier_offer_bonus_max: '6.00',
 };
 
 function SectionCard({ icon: Icon, title, children }) {
@@ -430,6 +436,61 @@ export default function SettingsPage() {
               type="number" min="0" step="0.50"
               value={fields.courier_pickup_fee}
               onChange={(e) => set('courier_pickup_fee', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field
+            label="Coleta — parte fixa (R$)"
+            hint="A coleta deixou de ser um valor só: agora é esta base mais um valor por km até a loja."
+          >
+            <input
+              type="number" min="0" step="0.50"
+              value={fields.courier_pickup_base_fee}
+              onChange={(e) => set('courier_pickup_base_fee', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field
+            label="Coleta — por km até a loja (R$)"
+            hint="Quanto o entregador ganha por km da ida até a loja. Era isso que faltava: o frete paga a loja→cliente, e a ida nunca era paga."
+          >
+            <input
+              type="number" min="0" step="0.50"
+              value={fields.courier_pickup_per_km_fee}
+              onChange={(e) => set('courier_pickup_per_km_fee', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field
+            label="Coleta — teto (R$)"
+            hint="Trava de segurança. Entregador com GPS furado já apareceu a centenas de km; sem teto isso viraria repasse de três dígitos."
+          >
+            <input
+              type="number" min="0" step="1"
+              value={fields.courier_pickup_fee_max}
+              onChange={(e) => set('courier_pickup_fee_max', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field
+            label="Oferta recusada — degrau (R$)"
+            hint="Quanto a oferta sobe a cada entregador que deixa vencer. 0 desliga. Só custa nas corridas que ninguém pegou."
+          >
+            <input
+              type="number" min="0" step="0.50"
+              value={fields.courier_offer_bonus_step}
+              onChange={(e) => set('courier_offer_bonus_step', e.target.value)}
+              className={inputCls}
+            />
+          </Field>
+          <Field
+            label="Oferta recusada — teto (R$)"
+            hint="Até onde a oferta pode subir somando os degraus."
+          >
+            <input
+              type="number" min="0" step="1"
+              value={fields.courier_offer_bonus_max}
+              onChange={(e) => set('courier_offer_bonus_max', e.target.value)}
               className={inputCls}
             />
           </Field>
