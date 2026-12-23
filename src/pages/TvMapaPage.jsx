@@ -111,6 +111,15 @@ function Enquadra({ pontos, raioKm, centro }) {
 /* ── tela ───────────────────────────────────────────────────────────────── */
 
 export default function TvMapaPage() {
+  // Cidade do recorte. A URL manda (?cidade=Lages): a TV do escritório abre
+  // sozinha no lugar certo, sem ninguém clicar em nada depois de uma queda de
+  // energia. Sem parâmetro, lembra a última escolha — e só então "todas".
+  const [cidade, setCidade] = useState(() => {
+    const naUrl = new URLSearchParams(window.location.search).get('cidade');
+    if (naUrl !== null) return naUrl;
+    try { return localStorage.getItem('tv_mapa_cidade') || ''; } catch { return ''; }
+  });
+
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(false);
   const [relogio, setRelogio] = useState(new Date());
@@ -119,7 +128,8 @@ export default function TvMapaPage() {
 
   const carregar = useCallback(async () => {
     try {
-      const r = await fetch(`${API_BASE_URL}/api/admin/tv/mapa`, {
+      const q = cidade ? `?cidade=${encodeURIComponent(cidade)}` : '';
+      const r = await fetch(`${API_BASE_URL}/api/admin/tv/mapa${q}`, {
         headers: { Authorization: `Bearer ${authService.getToken()}` },
       });
       const j = await r.json();
@@ -133,7 +143,7 @@ export default function TvMapaPage() {
       // porque o backend hesitou é pior que painel um minuto atrasado.
       if (vivo.current) setErro(true);
     }
-  }, []);
+  }, [cidade]);
 
   useEffect(() => {
     vivo.current = true;
@@ -142,6 +152,16 @@ export default function TvMapaPage() {
     const t = setInterval(() => setRelogio(new Date()), 1000);
     return () => { vivo.current = false; clearInterval(p); clearInterval(t); };
   }, [carregar]);
+
+  const trocarCidade = useCallback((nova) => {
+    setCidade(nova);
+    try { localStorage.setItem('tv_mapa_cidade', nova); } catch { /* modo anônimo */ }
+    // Mantém a URL igual ao que está na tela, pra poder fixar essa view na TV
+    // (ou mandar o link pronto pra alguém) sem recarregar nada.
+    const u = new URL(window.location.href);
+    if (nova) u.searchParams.set('cidade', nova); else u.searchParams.delete('cidade');
+    window.history.replaceState({}, '', u);
+  }, []);
 
   const pontos = useMemo(() => {
     if (!dados) return [];
@@ -286,6 +306,48 @@ export default function TvMapaPage() {
               {r?.abertos === 1 ? 'loja aberta agora' : 'lojas abertas agora'}
             </span>
           </h1>
+
+          {/* Recorte por cidade. Só aparece com DUAS ou mais cidades: numa
+              praça só, um seletor de uma opção é ruído na parede. Ele volta
+              sozinho quando a segunda cidade entrar. */}
+          {(dados?.cidades?.length || 0) > 1 && (
+            <div className="pointer-events-auto mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => trocarCidade('')}
+                className={`rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider transition ${
+                  !cidade
+                    ? 'border-orange-400/70 bg-orange-500/20 text-orange-200'
+                    : 'border-white/15 text-white/50 hover:border-white/30 hover:text-white/80'}`}
+              >
+                Todas
+              </button>
+              {dados.cidades.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => trocarCidade(c)}
+                  className={`rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider transition ${
+                    cidade === c
+                      ? 'border-orange-400/70 bg-orange-500/20 text-orange-200'
+                      : 'border-white/15 text-white/50 hover:border-white/30 hover:text-white/80'}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Entregador sem cidade cadastrada não entra em recorte nenhum.
+              Sem este aviso ele sumiria calado, e a TV diria que a praça tem
+              menos gente do que tem — exatamente o número que faz o Diego
+              decidir se dá pra puxar movimento. */}
+          {cidade && (dados?.ocultos_sem_cidade || 0) > 0 && (
+            <p className="mt-2 text-[11px] font-semibold text-amber-300/70">
+              {dados.ocultos_sem_cidade} entregador{dados.ocultos_sem_cidade > 1 ? 'es' : ''} fora
+              {' '}do recorte — sem cidade no cadastro
+            </p>
+          )}
         </div>
         <div className="text-right">
           <p className="text-5xl font-black tabular-nums leading-none">
