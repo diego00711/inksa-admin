@@ -88,11 +88,15 @@ const iconeEntrega = L.divIcon({
 
 /* ── enquadramento ──────────────────────────────────────────────────────── */
 
-function Enquadra({ pontos, raioKm, centro }) {
+function Enquadra({ pontos, raioKm, centro, parado }) {
   const map = useMap();
   const assinatura = pontos.map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('|');
 
   useEffect(() => {
+    // Explorando: a mao do Diego manda. Sem isto o mapa se reenquadraria na
+    // proxima volta de 60s e engoliria o zoom que ele acabou de dar -- que e
+    // a diferenca entre "da pra olhar de perto" e "nao da".
+    if (parado) return;
     // Reenquadra só quando os pontos MUDAM de verdade. Chamar fitBounds a cada
     // atualização faria o mapa dar um pulinho de minuto em minuto — numa TV
     // isso vira tique nervoso.
@@ -119,6 +123,14 @@ export default function TvMapaPage() {
     if (naUrl !== null) return naUrl;
     try { return localStorage.getItem('tv_mapa_cidade') || ''; } catch { return ''; }
   });
+
+  // Painel de parede x explorar. A TV fica no modo painel (passivo, sem zoom,
+  // reenquadrando sozinho). No PC o Diego liga o explorar pra chegar perto de
+  // um ponto -- e ai some a tarja de prontidao, que no centro da tela atrapalha
+  // justamente quem quer olhar o mapa embaixo dela.
+  const [explorar, setExplorar] = useState(
+    () => new URLSearchParams(window.location.search).get('explorar') === '1',
+  );
 
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState(false);
@@ -225,16 +237,17 @@ export default function TvMapaPage() {
         <MapContainer
           center={[dados.centro.lat, dados.centro.lng]}
           zoom={12}
-          zoomControl={false}
+          zoomControl={explorar}
           attributionControl={false}
-          dragging={false}
-          scrollWheelZoom={false}
-          doubleClickZoom={false}
-          keyboard={false}
+          dragging={explorar}
+          scrollWheelZoom={explorar}
+          doubleClickZoom={explorar}
+          keyboard={explorar}
           className="absolute inset-0 h-full w-full"
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTR} />
-          <Enquadra pontos={pontos} raioKm={dados.raio_km} centro={dados.centro} />
+          <Enquadra pontos={pontos} raioKm={dados.raio_km} centro={dados.centro}
+                    parado={explorar} />
 
           {/* Área que a Inksa cobre. UM CÍRCULO POR LOJA, não um em volta do
               centro do mapa.
@@ -338,6 +351,33 @@ export default function TvMapaPage() {
             </div>
           )}
 
+          {/* Painel x explorar. Fora do bloco das cidades de proposito: aquele
+              some quando só há uma praça, e este tem de existir sempre. */}
+          <div className="pointer-events-auto mt-2">
+            <button
+              type="button"
+              onClick={() => {
+                const novo = !explorar;
+                setExplorar(novo);
+                const u = new URL(window.location.href);
+                if (novo) u.searchParams.set('explorar', '1');
+                else u.searchParams.delete('explorar');
+                window.history.replaceState({}, '', u);
+              }}
+              className={`rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider transition ${
+                explorar
+                  ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+                  : 'border-white/15 text-white/40 hover:border-white/30 hover:text-white/70'}`}
+            >
+              {explorar ? '✕ voltar ao painel' : '🔍 explorar o mapa'}
+            </button>
+            {explorar && (
+              <span className="ml-2 text-[11px] font-semibold text-emerald-200/60">
+                zoom e arrasto livres · não reenquadra sozinho
+              </span>
+            )}
+          </div>
+
           {/* Entregador sem cidade cadastrada não entra em recorte nenhum.
               Sem este aviso ele sumiria calado, e a TV diria que a praça tem
               menos gente do que tem — exatamente o número que faz o Diego
@@ -381,7 +421,7 @@ export default function TvMapaPage() {
       </div>
 
       {/* ── nada aconteceu ainda ─────────────────────────────────────── */}
-      {semMovimento && (
+      {semMovimento && !explorar && (
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 w-[min(30rem,80vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-[#0B1014]/80 p-7 text-center backdrop-blur-md">
           <p className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-orange-300/80">
             <Clock size={13} /> Prontidão
