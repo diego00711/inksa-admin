@@ -86,6 +86,36 @@ const iconeEntrega = L.divIcon({
   iconSize: [18, 18], iconAnchor: [9, 9],
 });
 
+/* ── interacao ──────────────────────────────────────────────────────────── */
+
+// As props do MapContainer (dragging, scrollWheelZoom, zoomControl...) vao pro
+// CONSTRUTOR do Leaflet: valem na montagem e ignoram qualquer troca depois.
+// Alternar o estado no React nao mexia em nada -- o botao parecia morto, e foi
+// exatamente o que aconteceu com o Diego em 23/12.
+//
+// Entao o mapa nasce sempre passivo (props fixas em false, logo abaixo) e quem
+// manda e isto aqui, pelos handlers do proprio Leaflet. Uma fonte de verdade
+// so, em vez de duas que podem discordar.
+function Interacao({ ligado }) {
+  const map = useMap();
+  const controle = useRef(null);
+
+  useEffect(() => {
+    ['dragging', 'scrollWheelZoom', 'doubleClickZoom', 'touchZoom', 'boxZoom', 'keyboard']
+      .forEach((h) => { if (map[h]) (ligado ? map[h].enable() : map[h].disable()); });
+
+    // O +/- e um control, nao um handler: entra e sai do mapa.
+    if (ligado && !controle.current) {
+      controle.current = L.control.zoom({ position: 'bottomright' }).addTo(map);
+    } else if (!ligado && controle.current) {
+      map.removeControl(controle.current);
+      controle.current = null;
+    }
+  }, [ligado, map]);
+
+  return null;
+}
+
 /* ── enquadramento ──────────────────────────────────────────────────────── */
 
 function Enquadra({ pontos, raioKm, centro, parado }) {
@@ -237,15 +267,16 @@ export default function TvMapaPage() {
         <MapContainer
           center={[dados.centro.lat, dados.centro.lng]}
           zoom={12}
-          zoomControl={explorar}
+          zoomControl={false}
           attributionControl={false}
-          dragging={explorar}
-          scrollWheelZoom={explorar}
-          doubleClickZoom={explorar}
-          keyboard={explorar}
+          dragging={false}
+          scrollWheelZoom={false}
+          doubleClickZoom={false}
+          keyboard={false}
           className="absolute inset-0 h-full w-full"
         >
           <TileLayer url={TILE_URL} attribution={TILE_ATTR} />
+          <Interacao ligado={explorar} />
           <Enquadra pontos={pontos} raioKm={dados.raio_km} centro={dados.centro}
                     parado={explorar} />
 
