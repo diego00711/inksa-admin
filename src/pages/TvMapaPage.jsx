@@ -137,7 +137,11 @@ function Enquadra({ pontos, raioKm, centro, parado }) {
     } else {
       map.setView([centro.lat, centro.lng], Math.max(9, 13 - Math.log2(raioKm / 5)), { animate: false });
     }
-  }, [assinatura]);   // eslint-disable-line react-hooks/exhaustive-deps
+    // `parado` entra nas deps para o caso de SAIR do explorar: assim o mapa
+    // reenquadra na hora, em vez de ficar onde a pessoa arrastou ate a proxima
+    // mudanca de pontos -- que numa TV significaria passar a noite inteira
+    // parada num pedaco vazio do mapa.
+  }, [assinatura, parado]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 }
