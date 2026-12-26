@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useContext, useEffect, useCallback } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { NotificationContext } from './context/NotificationContext';
@@ -115,6 +115,7 @@ function AdminApp() {
                 <Route path="/configuracoes" element={<SettingsPage />} />
                 <Route path="/integracoes" element={<IntegrationsPage />} />
                 <Route path="/perfil" element={<ProfilePage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Route>
           </Routes>
