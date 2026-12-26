@@ -35,3 +35,35 @@
     @apply bg-background text-foreground;
   }
 }
+
+
+/* ─── <select>: a seta passa a ser a nossa ──────────────────────────────
+ *
+ * Varredura visual dos quatro apps em 26/12/2026: 47 <select> nativos no
+ * total (25 so no Admin). Cada um desenhava a seta do SISTEMA OPERACIONAL
+ * no meio de pilulas e cantos arredondados nossos -- e desenhava diferente
+ * no Windows, no Android e no iPhone, entao nem entre dois clientes a tela
+ * era a mesma.
+ *
+ * `appearance: none` apaga o desenho do sistema; a seta volta como imagem
+ * de fundo, igual em todo lugar.
+ *
+ * ⚠ A ESPECIFICIDADE AQUI E PROPOSITAL. Um seletor de elemento sozinho
+ * (`select`, 0-0-1) PERDE para a classe `px-3` que 32 desses campos usam, e
+ * o padding-right nao aplicaria: a seta ficaria por cima do texto. Com
+ * `:not([multiple])` o seletor vai a 0-1-1 e ganha da classe -- so no
+ * padding-right, porque o padding-left continua vindo do `px-3`.
+ *
+ * `[multiple]` fica de fora porque ali o campo e uma lista aberta, nao um
+ * menu: nao ha seta para trocar.
+ */
+select:not([multiple]) {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1.125rem 1.125rem;
+  padding-right: 2.25rem;
+}
