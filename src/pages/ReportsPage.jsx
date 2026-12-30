@@ -248,6 +248,14 @@ function MetricsPanel({ data }) {
   // faturamento. Vem separado em platformNoSplit* e é mostrado como aviso.
   const naoAtribuido = Number(data.platformUnassigned || 0);
   const resultadoReal = Number(data.platformNet ?? receita + naoAtribuido);
+  // 30/12/2026: AGORA EXISTE COLUNA. `orders.desconto_clube` guarda o que a
+  // plataforma bancou de Clube (desconto de nível + frete grátis), então a
+  // "diferença não atribuída" deixa de ser um mistério: dá pra dizer quanto
+  // dela tem nome. `platformUnexplained` é o que sobra DEPOIS de descontar o
+  // Clube -- se der ~0, não há split incompleto nenhum a investigar.
+  // O ?? mantém a tela funcionando contra backend antigo (durante o deploy).
+  const clube = Number(data.platformClubDiscount || 0);
+  const semExplicacao = Number(data.platformUnexplained ?? naoAtribuido);
   const semRateio = Number(data.platformNoSplitCount || 0);
   const semRateioValor = Number(data.platformNoSplitAmount || 0);
 
@@ -272,9 +280,16 @@ function MetricsPanel({ data }) {
                   Diferença não atribuída <strong>{fmtMoney(naoAtribuido)}</strong>
                   {' '}&rarr; resultado real <strong>{fmtMoney(resultadoReal)}</strong>
                 </p>
+                {clube >= 0.01 && (
+                  <p className="opacity-90 text-sm mt-2">
+                    Desconto do Clube que bancamos <strong>{fmtMoney(-clube)}</strong>
+                  </p>
+                )}
                 <p className="opacity-75 text-xs mt-1 leading-snug">
-                  {naoAtribuido < 0
-                    ? 'A plataforma bancou essa diferença: desconto do Clube, cupom da plataforma ou frete grátis de indicação. Não existe coluna no pedido pra isso — sai da conta entre o que o cliente pagou e a soma dos repasses.'
+                  {Math.abs(semExplicacao) < 0.01 && clube >= 0.01
+                    ? 'Toda a diferença é o Clube — desconto de nível e frete grátis, que saem do nosso bolso. Não há rateio incompleto a investigar.'
+                    : semExplicacao < 0
+                    ? 'A plataforma bancou essa diferença: além do Clube, cupom da plataforma ou frete grátis de indicação — esses dois ainda não têm coluna própria e saem da conta entre o que o cliente pagou e a soma dos repasses.'
                     : 'Sobrou valor sem dono nos repasses de pedidos que FORAM rateados. Isso é split incompleto — vale conferir pedido a pedido.'}
                 </p>
               </div>
