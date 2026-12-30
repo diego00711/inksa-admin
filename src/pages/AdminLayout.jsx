@@ -37,6 +37,9 @@ import {
   // neste import passa no build e apaga a tela de todo mundo logado.
   Ticket,
   UserX,
+  // Entrou JUNTO com o link de Pedidos (30/12/2026). Mesma regra do aviso
+  // acima: o build nao reclama, a tela e que apaga.
+  Receipt,
 } from 'lucide-react';
 
 // ─── POR QUE O MENU TEM GRUPOS (03/12/2026) ───────────────────────────────
@@ -64,6 +67,7 @@ const GRUPOS = [
 
 const NAV_LINKS = [
   { to: '/', label: 'Dashboard', icon: Home, page: 'dashboard', grupo: 'Operação' },
+  { to: '/pedidos', label: 'Pedidos', icon: Receipt, page: 'pedidos', grupo: 'Operação' },
   { to: '/metricas', label: 'Métricas', icon: Activity, page: 'metricas', grupo: 'Operação' },
   { to: '/prontidao', label: 'Prontidão', icon: ClipboardCheck, page: 'prontidao', grupo: 'Operação' },
   { to: '/ocorrencias', label: 'Ocorrências', icon: AlertTriangle, page: 'ocorrencias', grupo: 'Operação' },

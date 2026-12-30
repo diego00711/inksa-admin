@@ -27,6 +27,7 @@ const ROLE_OPTIONS = [
 // com a VALID_PAGES do backend (admin_permissions.py). Ordem = igual ao menu.
 const PAGE_OPTIONS = [
   { key: 'dashboard', label: 'Dashboard' },
+  { key: 'pedidos', label: 'Pedidos' },
   { key: 'metricas', label: 'Métricas' },
   { key: 'prontidao', label: 'Prontidão' },
   { key: 'carrinhos', label: 'Carrinhos parados' },

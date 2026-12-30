@@ -17,6 +17,7 @@ const UserMetricsPage = lazy(() => import('./pages/UserMetricsPage'));
 const ProntidaoPage = lazy(() => import('./pages/ProntidaoPage'));
 const RifaPage = lazy(() => import('./pages/RifaPage'));
 const CarrinhosPage = lazy(() => import('./pages/CarrinhosPage'));
+const PedidosPage = lazy(() => import('./pages/PedidosPage'));
 const NuncaPediuPage = lazy(() => import('./pages/NuncaPediuPage'));
 const ProspeccaoPage = lazy(() => import('./pages/ProspeccaoPage'));
 const UsuariosPage = lazy(() => import('./pages/UsuariosPage').then(m => ({ default: m.UsuariosPage })));
@@ -86,6 +87,7 @@ function AdminApp() {
               <Route path="/tv/mapa" element={<TvMapaPage />} />
               <Route element={<AdminLayout />}>
                 <Route path="/" element={<DashboardPage />} />
+                <Route path="/pedidos" element={<PedidosPage />} />
                 <Route path="/metricas" element={<UserMetricsPage />} />
                 <Route path="/prontidao" element={<ProntidaoPage />} />
                 <Route path="/rifa" element={<RifaPage />} />
